@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\{Auth, Cookie, DB, Hash, RateLimiter, Storage};
-use App\Models\{Categories, Companies, Products, Purchase, Sale, User};
+use Illuminate\Support\Facades\{Auth, DB};
+use App\Models\{ActivityLog, Payment, Products, Sale};
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -53,6 +53,7 @@ class AuthController extends Controller
             ]);
 
             $request->session()->regenerate();
+            ActivityLog::record('login', 'user', $user->id, $user->first_name ?: $user->name, route('admin.dashboard'));
 
             return redirect()->intended('/admin');
 
@@ -65,6 +66,11 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $user = Auth::user();
+        if ($user) {
+            ActivityLog::record('logout', 'user', $user->id, $user->first_name ?: $user->name, route('admin.dashboard'));
+        }
+
         // $registerId = session('cash_register_id');
 
         // if ($registerId) {
@@ -90,27 +96,46 @@ class AuthController extends Controller
     public function dashboard(): View
     {
         $currentUser = auth()->user();
-        $ipFromDB = $currentUser->ip_address;
+        $today = Carbon::today();
+        $weekStart = $today->copy()->subDays(6)->startOfDay();
+        $weekEnd = $today->copy()->endOfDay();
 
-        $productCount = Products::count();
-        $salesCount   = Sale::count();
-        $saleTotal    = Sale::sum('total_amount');
-        $Purchases    = Purchase::count();
+        $todaySales = Sale::whereDate('date', $today)->where('status', '!=', 'cancelled');
+        $todayPaid = Payment::where('status', 'completed')
+            ->whereNotNull('sale_id')
+            ->whereHas('sale', fn ($query) => $query->whereDate('date', $today)->where('status', '!=', 'cancelled'))
+            ->sum('amount');
 
-        $categories = Categories::query()
-            ->withCount(['products', 'subCategories'])
-            ->orderBy('name')
-            ->get();
+        $trendRows = Sale::whereBetween('date', [$weekStart, $weekEnd])
+            ->where('status', '!=', 'cancelled')
+            ->get(['date', 'total_amount'])
+            ->groupBy(fn ($sale) => $sale->date->toDateString())
+            ->map(fn ($sales) => $sales->sum('total_amount'));
+        $salesTrend = collect(range(0, 6))->map(function ($offset) use ($today, $trendRows) {
+            $date = $today->copy()->subDays(6 - $offset);
+            return ['label' => $date->format('D'), 'total' => (float) ($trendRows[$date->toDateString()] ?? 0)];
+        });
+
+        $lowStockProducts = Products::where('stock_quantity', '<=', 5)
+            ->orderBy('stock_quantity')->orderBy('name')->limit(8)
+            ->get(['id', 'name', 'code', 'stock_quantity']);
+
+        $recentSales = Sale::with('customer')
+            ->withSum(['payments as paid_amount' => fn ($query) => $query->where('status', 'completed')], 'amount')
+            ->where('status', '!=', 'cancelled')
+            ->orderByDesc('date')->limit(8)
+            ->get(['id', 'reference', 'customer_id', 'date', 'total_amount', 'payment_status']);
 
         return view('admin.dashboard', [
-            'ipFromDB'     => $ipFromDB,
-            'salesCount'   => $salesCount,
-            'saleTotal'    => $saleTotal,
-            'avg_sales'    => $Purchases,
-            'productCount' => $productCount,
-            'categories'   => $categories,
-            'labels'       => $categories->pluck('name'),
-            'data'         => $categories->pluck('products_count'),
+            'ipFromDB' => $currentUser->ip_address,
+            'productCount' => Products::count(),
+            'todaySalesCount' => (clone $todaySales)->count(),
+            'todaySalesTotal' => (clone $todaySales)->sum('total_amount'),
+            'todayPaid' => $todayPaid,
+            'lowStockCount' => Products::where('stock_quantity', '<=', 5)->count(),
+            'lowStockProducts' => $lowStockProducts,
+            'recentSales' => $recentSales,
+            'salesTrend' => $salesTrend,
         ]);
     }
 

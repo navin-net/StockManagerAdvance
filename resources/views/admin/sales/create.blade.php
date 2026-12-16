@@ -178,6 +178,43 @@
                         <div class="pl-card-b">
 
                             <div class="pl-field">
+                                <label for="customer_id" class="form-label">{{ __('messages.customer') }}</label>
+                                <select name="customer_id" id="customer_id" class="form-select">
+                                    <option value="">{{ __('messages.walk_in_customer') }}</option>
+                                    @foreach ($customers as $customer)
+                                        <option value="{{ $customer->id }}">{{ $customer->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="pl-field">
+                                <label for="biller_id" class="form-label">{{ __('messages.biller') }}</label>
+                                <select name="biller_id" id="biller_id" class="form-select">
+                                    <option value="">{{ __('messages.select_biller') }}</option>
+                                    @foreach ($billers as $biller)
+                                        <option value="{{ $biller->id }}">{{ $biller->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="pl-field">
+                                <label for="payment_amount" class="form-label">{{ __('messages.payment_received_now') }}</label>
+                                <input type="number" name="payment_amount" id="payment_amount" class="form-control" value="0.00" min="0" step="0.01" placeholder="0.00">
+                                <small class="text-muted">{{ __('messages.payment_optional_hint') }}</small>
+                                <div class="invalid-feedback" id="payment_amount-error"></div>
+                            </div>
+
+                            <div class="pl-field">
+                                <label for="payment_method" class="form-label">{{ __('messages.payment_method') }}</label>
+                                <select name="payment_method" id="payment_method" class="form-select">
+                                    <option value="">{{ __('messages.select_payment_method') }}</option>
+                                    <option value="cash">{{ __('messages.cash') }}</option>
+                                    <option value="qr">{{ __('messages.qr_payment') }}</option>
+                                </select>
+                                <div class="invalid-feedback" id="payment_method-error"></div>
+                            </div>
+
+                            <div class="pl-field">
                                 <label for="date" class="form-label">{{ __('messages.date') }} <span class="text-danger">*</span></label>
                                 <input type="datetime-local" name="date" id="date" class="form-control" required>
                                 <div class="invalid-feedback" id="date-error"></div>

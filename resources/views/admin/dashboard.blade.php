@@ -5,288 +5,151 @@
     use Illuminate\Support\Facades\Lang;
     use Illuminate\Support\Facades\Route;
 
-    // Translate with an English fallback when a key is not in lang/*/messages.php yet.
-    $t = fn($key, $fallback) => Lang::has('messages.' . $key) ? __('messages.' . $key) : $fallback;
-    // Use the named route when it exists, otherwise fall back to a path.
-    $go = fn($name, $path) => Route::has($name) ? route($name) : url($path);
-
+    $t = fn ($key, $fallback) => Lang::has('messages.' . $key) ? __('messages.' . $key) : $fallback;
+    $user = auth()->user();
+    $name = $user->first_name ?? $user->name;
     $hour = now()->hour;
     $greeting = $hour < 12 ? $t('good_morning', 'Good morning') : ($hour < 18 ? $t('good_afternoon', 'Good afternoon') : $t('good_evening', 'Good evening'));
-    $name = auth()->user()->first_name ?? auth()->user()->name;
-
-    $stats = [
-        ['icon' => 'box-seam', 'tone' => 'brand', 'label' => __('messages.total_products'), 'value' => number_format($productCount), 'url' => $go('products.index', 'admin/products')],
-        ['icon' => 'cash-coin', 'tone' => 'green', 'label' => __('messages.total_sales'), 'value' => '$' . number_format($saleTotal ?? 0, 2), 'url' => $go('sales.index', 'admin/sales')],
-        ['icon' => 'bag-check', 'tone' => 'blue', 'label' => __('messages.product_sold'), 'value' => number_format($salesCount), 'url' => $go('sales.index', 'admin/sales')],
-        ['icon' => 'cart4', 'tone' => 'amber', 'label' => __('messages.purchases'), 'value' => number_format($avg_sales), 'url' => $go('purchases.index', 'admin/purchases')],
+    $maxTrend = max(1, (float) $salesTrend->max('total'));
+    $quickLinks = [
+        ['sales.create', 'sales/create', 'bi-receipt', __('messages.add_sale')],
+        ['pos.index', 'admin/pos', 'bi-upc-scan', __('messages.open_pos')],
+        ['products.create', 'admin/products/create', 'bi-box-seam', __('messages.add_product')],
+        ['purchases.create', 'admin/purchases/create', 'bi-bag-plus', __('messages.add_purchase')],
     ];
-
-    $maxCat = max(1, (int) ($categories->max('products_count') ?? 1));
-    $topCats = $categories->sortByDesc('products_count')->take(6);
-    $ip = $ipFromDB ?? auth()->user()->ip_address;
 @endphp
 
 @push('styles')
-    <style>
-        .db-stat { padding: 1.15rem 1.25rem; height: 100%; display: flex; flex-direction: column; gap: .9rem; }
-        .db-stat-top { display: flex; align-items: center; gap: .9rem; }
-        .db-icon { width: 46px; height: 46px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 1.25rem; }
-        .db-icon.brand { background: rgba(var(--brand-rgb), .14); color: var(--brand-text); }
-        .db-icon.green { background: rgba(34, 197, 94, .14); color: #22A55B; }
-        .db-icon.blue { background: rgba(14, 165, 233, .14); color: #0B8DC9; }
-        .db-icon.amber { background: rgba(245, 158, 11, .16); color: #C47F06; }
-        .db-label { color: var(--text-muted); font-size: .8rem; font-weight: 600; }
-        .db-value { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
-        .db-more {
-            display: flex; justify-content: space-between; align-items: center; padding-top: .75rem; margin-top: auto;
-            border-top: 1px solid var(--border-color); font-size: .82rem; font-weight: 600; color: var(--brand-text); text-decoration: none;
-        }
-        .db-more i { transition: transform .15s; }
-        .db-more:hover i { transform: translateX(3px); }
-
-        .db-chart { position: relative; height: 320px; }
-        .db-brand { display: flex; align-items: center; gap: .8rem; padding: .6rem 0; }
-        .db-brand + .db-brand { border-top: 1px solid var(--border-color); }
-        .db-tile { width: 38px; height: 38px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 800; background: rgba(var(--brand-rgb), .14); color: var(--brand-text); }
-        .db-brand .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .db-bar { height: 6px; border-radius: 99px; background: var(--hover-bg); overflow: hidden; margin-top: .35rem; }
-        .db-bar i { display: block; height: 100%; border-radius: 99px; background: var(--brand); }
-        .db-empty { display: grid; place-items: center; text-align: center; color: var(--text-muted); padding: 2.5rem 1rem; }
-
-        .db-tabs { display: inline-flex; padding: 4px; gap: 4px; border-radius: 12px; background: var(--bg-color); border: 1px solid var(--border-color); }
-        .db-tabs .nav-link { border: 0; border-radius: 9px; padding: .45rem 1.1rem; font-weight: 600; color: var(--text-muted); }
-        .db-tabs .nav-link.active { background: var(--card-bg); color: var(--text-color); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
-    </style>
+<style>
+    .dash { --dash-line:var(--border-color); --dash-muted:var(--text-muted); }
+    .dash-head { display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1.3rem; }
+    .dash-head h1 {font-size:1.6rem;font-weight:800;letter-spacing:-.035em;margin:0 0 .3rem;}
+    .dash-head p {margin:0;color:var(--dash-muted);font-size:.9rem;}
+    .dash-date {display:inline-flex;align-items:center;gap:.5rem;padding:.55rem .8rem;border:1px solid var(--dash-line);border-radius:10px;color:var(--dash-muted);font-size:.82rem;background:var(--card-bg);}
+    .dash-actions {display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1.2rem;}
+    .dash-action {display:inline-flex;align-items:center;gap:.5rem;padding:.62rem .85rem;border:1px solid var(--dash-line);border-radius:10px;background:var(--card-bg);color:var(--text-color);font-size:.82rem;font-weight:650;text-decoration:none;transition:.15s ease;}
+    .dash-action:hover {border-color:var(--brand);background:var(--brand-soft);color:var(--brand-text);transform:translateY(-1px);}
+    .dash-action:first-child {background:var(--brand);border-color:var(--brand);color:#fff;}
+    .dash-action:first-child:hover {filter:brightness(.95);}
+    .dash-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-bottom:1rem;}
+    .dash-card,.dash-panel {background:var(--card-bg);border:1px solid var(--dash-line);border-radius:14px;box-shadow:0 3px 14px rgba(20,35,60,.035);}
+    .dash-card {padding:1rem 1.05rem;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;}
+    .dash-card-top {display:flex;justify-content:space-between;align-items:center;gap:.7rem;}
+    .dash-label {font-size:.78rem;color:var(--dash-muted);font-weight:650;}
+    .dash-icon {width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:var(--brand-soft);color:var(--brand-text);font-size:1.1rem;}
+    .dash-icon.green {background:rgba(34,197,94,.13);color:#169653;}
+    .dash-icon.amber {background:rgba(245,158,11,.15);color:#b97405;}
+    .dash-icon.blue {background:rgba(14,165,233,.13);color:#087caf;}
+    .dash-value {font-size:1.55rem;line-height:1.15;font-weight:800;letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin:.55rem 0 .2rem;}
+    .dash-foot {font-size:.74rem;color:var(--dash-muted);}
+    .dash-main {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.8fr);gap:1rem;margin-bottom:1rem;}
+    .dash-panel {padding:1.15rem;min-width:0;}
+    .dash-panel-head {display:flex;justify-content:space-between;align-items:center;gap:.7rem;margin-bottom:1rem;}
+    .dash-panel-head h2 {font-size:.98rem;font-weight:750;margin:0;}
+    .dash-panel-head a {font-size:.78rem;font-weight:650;text-decoration:none;color:var(--brand-text);white-space:nowrap;}
+    .dash-chart {height:205px;display:flex;align-items:stretch;gap:.65rem;padding-top:.5rem;}
+    .dash-day {flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.55rem;}
+    .dash-bar-track {width:min(100%,34px);height:155px;display:flex;align-items:flex-end;background:var(--bg-color);border-radius:8px;overflow:hidden;}
+    .dash-bar {width:100%;min-height:3px;border-radius:8px;background:linear-gradient(180deg,var(--brand),rgba(var(--brand-rgb),.5));}
+    .dash-day-label {font-size:.7rem;color:var(--dash-muted);}
+    .dash-day-total {font-size:.66rem;color:var(--text-color);font-weight:650;white-space:nowrap;}
+    .dash-table {width:100%;border-collapse:collapse;}
+    .dash-table th {padding:.55rem .4rem;border-bottom:1px solid var(--dash-line);color:var(--dash-muted);font-size:.7rem;font-weight:650;text-align:left;white-space:nowrap;}
+    .dash-table td {padding:.68rem .4rem;border-bottom:1px solid var(--dash-line);font-size:.78rem;vertical-align:middle;}
+    .dash-table tbody tr:last-child td {border-bottom:0;}
+    .dash-ref {font-weight:700;color:var(--text-color);text-decoration:none;white-space:nowrap;}
+    .dash-secondary {display:block;color:var(--dash-muted);font-size:.7rem;margin-top:.12rem;}
+    .dash-money {font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+    .dash-status {display:inline-flex;padding:.22rem .55rem;border-radius:999px;background:var(--hover-bg);color:var(--dash-muted);font-size:.68rem;font-weight:650;white-space:nowrap;}
+    .dash-status.paid {background:rgba(34,197,94,.13);color:#16864b;}
+    .dash-status.partial {background:rgba(245,158,11,.15);color:#a66900;}
+    .dash-stock {display:grid;gap:0;}
+    .dash-stock-row {display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.72rem 0;border-bottom:1px solid var(--dash-line);}
+    .dash-stock-row:last-child {border-bottom:0;}
+    .dash-stock-name {font-size:.82rem;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .dash-stock-code {font-size:.7rem;color:var(--dash-muted);margin-top:.12rem;}
+    .dash-stock-qty {flex:none;padding:.28rem .55rem;border-radius:8px;background:rgba(245,158,11,.14);color:#a66900;font-size:.72rem;font-weight:750;white-space:nowrap;}
+    .dash-stock-qty.out {background:rgba(229,72,77,.12);color:#d33c42;}
+    .dash-empty {padding:1.8rem .7rem;text-align:center;color:var(--dash-muted);font-size:.82rem;}
+    @media(max-width:1100px){.dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-main{grid-template-columns:1fr}}
+    @media(max-width:600px){.dash-head{align-items:flex-start}.dash-date{display:none}.dash-grid{gap:.65rem}.dash-card{padding:.85rem;min-height:120px}.dash-value{font-size:1.3rem}.dash-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.dash-action{justify-content:center;padding:.6rem .35rem;font-size:.75rem}.dash-panel{padding:.9rem}.dash-table th,.dash-table td{padding:.55rem .25rem}.dash-hide-sm{display:none}}
+</style>
 @endpush
 
 @section('content')
-    <div class="container-fluid">
-
-        {{-- ============ Header ============ --}}
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-            <div>
-                <h1 class="h3 fw-bold mb-1">{{ $greeting }}, {{ $name }}</h1>
-                <p class="text-muted mb-0">{{ __('messages.dashboard_welcome') }}</p>
-            </div>
-            <span class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill border small">
-                <i class="bi bi-hdd-network text-muted"></i>
-                <span class="text-muted fw-semibold">{{ __('messages.ip_address') }}:</span>
-                <span class="fw-semibold">{{ $ip }}</span>
-            </span>
+<div class="container-fluid dash">
+    <header class="dash-head">
+        <div>
+            <h1>{{ $greeting }}, {{ $name }}</h1>
+            <p>{{ __('messages.dashboard_welcome') }}</p>
         </div>
+        <div class="dash-date"><i class="bi bi-calendar3"></i>{{ now()->translatedFormat('l, d M Y') }}</div>
+    </header>
 
-        {{-- ============ Flash messages ============ --}}
-        @foreach (['success' => 'check-circle-fill', 'error' => 'exclamation-triangle-fill'] as $type => $icon)
-            @if (session($type))
-                <div class="alert alert-{{ $type === 'error' ? 'danger' : 'success' }} alert-dismissible fade show d-flex align-items-center gap-2"
-                     role="alert">
-                    <i class="bi bi-{{ $icon }}"></i>
-                    <div>{{ session($type) }}</div>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            @endif
+    <nav class="dash-actions" aria-label="{{ __('messages.quick_actions') }}">
+        @foreach ($quickLinks as [$routeName, $path, $icon, $label])
+            <a class="dash-action" href="{{ Route::has($routeName) ? route($routeName) : url($path) }}"><i class="bi {{ $icon }}"></i>{{ $label }}</a>
         @endforeach
+    </nav>
 
-        {{-- ============ Stat cards ============ --}}
-        <div class="row g-3 mb-4">
-            @foreach ($stats as $s)
-                <div class="col-12 col-sm-6 col-xl-3">
-                    <div class="card db-stat">
-                        <div class="db-stat-top">
-                            <span class="db-icon {{ $s['tone'] }}"><i class="bi bi-{{ $s['icon'] }}"></i></span>
-                            <div>
-                                <div class="db-label">{{ $s['label'] }}</div>
-                                <div class="db-value">{{ $s['value'] }}</div>
-                            </div>
-                        </div>
-                        <a href="{{ $s['url'] }}" class="db-more">
-                            <span>{{ __('messages.more_info') }}</span><i class="bi bi-arrow-right"></i>
-                        </a>
+    <section class="dash-grid" aria-label="{{ __('messages.business_overview') }}">
+        <article class="dash-card"><div class="dash-card-top"><span class="dash-label">{{ __('messages.total_products') }}</span><span class="dash-icon"><i class="bi bi-box-seam"></i></span></div><div><div class="dash-value">{{ number_format($productCount) }}</div><div class="dash-foot">{{ __('messages.in_product_catalog') }}</div></div></article>
+        <article class="dash-card"><div class="dash-card-top"><span class="dash-label">{{ __('messages.todays_sales') }}</span><span class="dash-icon blue"><i class="bi bi-receipt"></i></span></div><div><div class="dash-value">${{ number_format($todaySalesTotal, 2) }}</div><div class="dash-foot">{{ number_format($todaySalesCount) }} {{ __('messages.sales_today_count') }}</div></div></article>
+        <article class="dash-card"><div class="dash-card-top"><span class="dash-label">{{ __('messages.payments_received_today') }}</span><span class="dash-icon green"><i class="bi bi-cash-coin"></i></span></div><div><div class="dash-value">${{ number_format($todayPaid, 2) }}</div><div class="dash-foot">{{ __('messages.completed_payments') }}</div></div></article>
+        <article class="dash-card"><div class="dash-card-top"><span class="dash-label">{{ __('messages.low_stock_items') }}</span><span class="dash-icon amber"><i class="bi bi-exclamation-triangle"></i></span></div><div><div class="dash-value">{{ number_format($lowStockCount) }}</div><div class="dash-foot">{{ __('messages.stock_alert_threshold') }}</div></div></article>
+    </section>
+
+    <section class="dash-main">
+        <article class="dash-panel">
+            <div class="dash-panel-head"><h2>{{ __('messages.sales_last_7_days') }}</h2><a href="{{ route('sales.index') }}">{{ __('messages.view_sales') }} <i class="bi bi-arrow-up-right"></i></a></div>
+            <div class="dash-chart" role="img" aria-label="{{ __('messages.sales_last_7_days') }}">
+                @foreach ($salesTrend as $day)
+                    <div class="dash-day" title="{{ $day['label'] }}: ${{ number_format($day['total'], 2) }}">
+                        <span class="dash-day-total">${{ number_format($day['total'], 0) }}</span>
+                        <div class="dash-bar-track"><div class="dash-bar" style="height:{{ $day['total'] > 0 ? max(4, round($day['total'] / $maxTrend * 100)) : 0 }}%"></div></div>
+                        <span class="dash-day-label">{{ $day['label'] }}</span>
                     </div>
-                </div>
-            @endforeach
+                @endforeach
+            </div>
+        </article>
+
+        <article class="dash-panel">
+            <div class="dash-panel-head"><h2>{{ __('messages.stock_alerts') }}</h2><a href="{{ route('products.index') }}">{{ __('messages.view_products') }} <i class="bi bi-arrow-up-right"></i></a></div>
+            <div class="dash-stock">
+                @forelse ($lowStockProducts as $product)
+                    <div class="dash-stock-row">
+                        <div class="min-w-0"><div class="dash-stock-name">{{ $product->name }}</div><div class="dash-stock-code">{{ $product->code }}</div></div>
+                        <span class="dash-stock-qty {{ $product->stock_quantity <= 0 ? 'out' : '' }}">{{ number_format($product->stock_quantity) }} {{ __('messages.units') }}</span>
+                    </div>
+                @empty
+                    <div class="dash-empty"><i class="bi bi-check-circle me-1"></i>{{ __('messages.no_low_stock_products') }}</div>
+                @endforelse
+            </div>
+        </article>
+    </section>
+
+    <section class="dash-panel">
+        <div class="dash-panel-head"><h2>{{ __('messages.recent_sales') }}</h2><a href="{{ route('sales.index') }}">{{ __('messages.view_sales') }} <i class="bi bi-arrow-up-right"></i></a></div>
+        <div class="table-responsive">
+            <table class="dash-table">
+                <thead><tr><th>{{ __('messages.reference') }}</th><th>{{ __('messages.customer') }}</th><th class="dash-hide-sm">{{ __('messages.date') }}</th><th class="text-end">{{ __('messages.grand_total') }}</th><th class="text-end dash-hide-sm">{{ __('messages.paid') }}</th><th>{{ __('messages.payment_status') }}</th></tr></thead>
+                <tbody>
+                @forelse ($recentSales as $sale)
+                    @php($paid = (float) ($sale->paid_amount ?? 0))
+                    <tr>
+                        <td><a class="dash-ref" href="{{ route('sales.show', $sale->id) }}">{{ $sale->reference }}</a></td>
+                        <td>{{ $sale->customer->name ?? __('messages.walk_in_customer') }}</td>
+                        <td class="dash-hide-sm">{{ $sale->date?->format('d M, H:i') }}</td>
+                        <td class="text-end dash-money">${{ number_format($sale->total_amount, 2) }}</td>
+                        <td class="text-end dash-money dash-hide-sm">${{ number_format($paid, 2) }}</td>
+                        <td><span class="dash-status {{ $paid >= $sale->total_amount ? 'paid' : ($paid > 0 ? 'partial' : '') }}">{{ $paid >= $sale->total_amount ? __('messages.paid') : ($paid > 0 ? __('messages.partial') : __('messages.unpaid')) }}</span></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="dash-empty">{{ __('messages.no_recent_sales') }}</td></tr>
+                @endforelse
+                </tbody>
+            </table>
         </div>
-
-        {{-- ============ Categories: chart + list ============ --}}
-        <div class="row g-3 mb-4">
-            <div class="col-lg-8">
-                <div class="card p-4 h-100">
-                    <div class="mb-3">
-                        <h2 class="h5 fw-bold mb-1">{{ $t('products_by_category', 'Products by category') }}</h2>
-                        <div class="text-muted small">{{ $categories->count() }} {{ __('messages.categories') }} &middot; {{ number_format($productCount) }} {{ __('messages.total_products') }}</div>
-                    </div>
-                    @if ($categories->isEmpty())
-                        <div class="db-empty">
-                            <div><i class="bi bi-bar-chart fs-1 d-block mb-2"></i>{{ $t('no_category_data', 'No category data yet.') }}</div>
-                        </div>
-                    @else
-                        <div class="db-chart"><canvas id="categoryChart" aria-label="Products per category"></canvas></div>
-                    @endif
-                </div>
-            </div>
-
-            <div class="col-lg-4">
-                <div class="card p-4 h-100">
-                    <h2 class="h5 fw-bold mb-2">{{ $t('top_categories', 'Top categories') }}</h2>
-                    @forelse ($topCats as $c)
-                        <div class="db-brand">
-                            <span class="db-tile">{{ mb_strtoupper(mb_substr($c->name, 0, 1)) }}</span>
-                            <div class="flex-grow-1 min-w-0">
-                                <div class="d-flex justify-content-between gap-2">
-                                    <span class="nm">{{ $c->name }}</span>
-                                    <span class="fw-bold">{{ number_format($c->products_count) }}</span>
-                                </div>
-                                <div class="text-muted" style="font-size:.74rem">
-                                    {{ $c->sub_categories_count }} {{ $t('sub_categories', 'subcategories') }}
-                                </div>
-                                <div class="db-bar"><i style="width: {{ round($c->products_count / $maxCat * 100) }}%"></i></div>
-                            </div>
-                        </div>
-                    @empty
-                        <div class="db-empty">{{ $t('no_category_data', 'No category data yet.') }}</div>
-                    @endforelse
-                </div>
-            </div>
-        </div>
-
-        {{-- ============ Tables ============ --}}
-        <div class="card p-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-                <ul class="nav db-tabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#billers" type="button" role="tab">
-                            <i class="bi bi-buildings me-1"></i>{{ __('messages.billers') }}
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#sales" type="button" role="tab">
-                            <i class="bi bi-receipt me-1"></i>{{ __('messages.sales') }}
-                        </button>
-                    </li>
-                </ul>
-            </div>
-
-            <div class="tab-content">
-                <div class="tab-pane fade show active" id="billers" role="tabpanel">
-                    <div class="table-responsive">
-                        <table id="billersTable" class="table table-hover align-middle w-100">
-                            <thead>
-                            <tr>
-                                <th>{{ __('messages.name') }}</th>
-                                <th>{{ __('messages.group') }}</th>
-                                <th>{{ __('messages.warehouse') }}</th>
-                                <th>{{ __('messages.email') }}</th>
-                                <th>{{ __('messages.phone') }}</th>
-                                <th>{{ __('messages.city') }}</th>
-                            </tr>
-                            </thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="tab-pane fade" id="sales" role="tabpanel">
-                    <div class="table-responsive">
-                        <table id="SalesTable" class="table table-hover align-middle w-100">
-                            <thead>
-                            <tr>
-                                <th>{{ __('messages.reference') }}</th>
-                                <th>{{ __('messages.customer') }}</th>
-                                <th>{{ __('messages.date') }}</th>
-                                <th>{{ __('messages.grand_total') }}</th>
-                                <th>{{ __('messages.status') }}</th>
-                            </tr>
-                            </thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    </section>
+</div>
 @endsection
-
-@push('scripts')
-    <script>
-        /* ---------- Category chart (Chart.js is loaded by the layout footer) ---------- */
-        const categoryCanvas = document.getElementById('categoryChart');
-        if (categoryCanvas) {
-            const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-            const categoryChart = new Chart(categoryCanvas, {
-                type: 'bar',
-                data: {
-                    labels: @json($labels),
-                    datasets: [{
-                        label: @json(__('messages.total_products')),
-                        data: @json($data),
-                        backgroundColor: '#5B5BD6',
-                        hoverBackgroundColor: '#7C7CFF',
-                        borderRadius: 8,
-                        maxBarThickness: 36
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: { beginAtZero: true, border: { display: false }, ticks: { precision: 0 } }
-                    }
-                }
-            });
-
-            // Theme-aware axis colours; re-applied when the admin switches theme.
-            const paint = () => {
-                Chart.defaults.font.family = css('--font') || 'inherit';
-                const muted = css('--text-muted'), line = css('--border-color');
-                categoryChart.options.scales.x.ticks.color = muted;
-                categoryChart.options.scales.y.ticks.color = muted;
-                categoryChart.options.scales.y.grid.color = line;
-                categoryChart.update('none');
-            };
-            paint();
-            new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
-        }
-
-        /* ---------- DataTables ---------- */
-        const datatableLang = {
-            paginate: { previous: '<', next: '>' },
-            emptyTable: @json(__('messages.no_data_available')),
-            processing: @json(__('messages.processing')),
-            lengthMenu: @json(__('messages.show')) + ' _MENU_ ' + @json(__('messages.entries')),
-            search: @json(__('messages.search'))
-        };
-
-        const Btable = $('#billersTable').DataTable({
-            pageLength: 10,
-            processing: true,
-            serverSide: true,
-            ajax: @json(route('billers.index')),
-            columns: [
-                { data: 'name' }, { data: 'group_name' }, { data: 'warehouse_name' },
-                { data: 'email' }, { data: 'phone' }, { data: 'city' }
-            ],
-            language: datatableLang,
-            responsive: true
-        });
-
-        const Stable = $('#SalesTable').DataTable({
-            pageLength: 10,
-            processing: true,
-            serverSide: true,
-            ajax: @json(route('sales.getData')),
-            columns: [
-                { data: 'reference' }, { data: 'customer' }, { data: 'created_at' },
-                { data: 'grand_total' }, { data: 'status' }
-            ],
-            language: datatableLang,
-            responsive: true
-        });
-
-        // The Sales table is built while hidden, so re-fit its columns when its tab opens.
-        document.querySelector('[data-bs-target="#sales"]').addEventListener('shown.bs.tab', () => {
-            Stable.columns.adjust().responsive.recalc();
-        });
-    </script>
-@endpush

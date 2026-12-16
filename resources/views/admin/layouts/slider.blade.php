@@ -89,6 +89,8 @@
                         ['i' => 'pie-chart', 't' => 'overview_chart', 'u' => 'reports', 'm' => ['reports']],
                         ['i' => 'calendar2-week', 't' => 'daily_sales', 'u' => 'reports/daily-sales', 'm' => ['reports/daily-sales']],
                         ['i' => 'calendar3', 't' => 'monthly_sales', 'u' => 'reports/monthly-sales', 'm' => ['reports/monthly-sales']],
+                        ['i' => 'exclamation-triangle', 't' => 'stock_alerts', 'u' => 'reports/stock-alerts', 'm' => ['reports/stock-alerts']],
+                        ['i' => 'activity', 't' => 'activity_report', 'u' => 'reports/activity', 'm' => ['reports/activity']],
                         ['i' => 'bar-chart-line', 'x' => 'Product Sales', 'r' => 'reports.product-sales', 'm' => ['reports/product-sales']],
                     ],
                 ],

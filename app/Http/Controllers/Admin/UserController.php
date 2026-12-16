@@ -73,7 +73,7 @@ class UserController extends Controller
             'group_id' => 'required|exists:groups,id',
         ]);
 
-        $quest = User::create([
+        User::create([
             'name' => $request->name,
             'email' => $request->email,
             'group_id' => $request->group_id,
@@ -82,7 +82,7 @@ class UserController extends Controller
         ]);
 
         // die($quest);
-        return redirect()->route('users.index')->with('success', __('messages.user_created_successfully'));
+        return redirect()->route('users.index')->with('success', __('messages.user_created_successfully'))->with('activity_logged', true);
     }
 
     public function edit($id)
@@ -112,7 +112,7 @@ class UserController extends Controller
         if (!$user->isActive() || $request->filled('password')) {
             $user->tokens()->delete();
         }
-        return response()->json(['success' => 'User updated successfully.']);
+        return response()->json(['success' => 'User updated successfully.', 'activity_logged' => true]);
     }
 
 
@@ -132,6 +132,7 @@ class UserController extends Controller
 
         return response()->json([
             'status' => 'success',
+            'activity_logged' => true,
             'message' => 'User deleted successfully.'
         ]);
     }

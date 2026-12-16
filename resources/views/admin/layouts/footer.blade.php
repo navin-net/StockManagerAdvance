@@ -14,9 +14,34 @@
         'error' => $nt('alerts_error', 'Could not load stock alerts'),
         'retry' => $nt('retry', 'Retry'),
         'sale' => $nt('sale_complete', 'Sale :ref completed'),
+        'created' => $nt('activity_created', 'created'),
+        'updated' => $nt('activity_updated', 'updated'),
+        'deleted' => $nt('activity_deleted', 'deleted'),
+        'opened' => $nt('activity_opened', 'opened'),
+        'closed' => $nt('activity_closed', 'closed'),
+        'login' => $nt('activity_login', 'logged in'),
+        'logout' => $nt('activity_logout', 'logged out'),
+        'payment' => $nt('activity_recorded_payment', 'recorded a payment for'),
+        'saleType' => $nt('activity_sale', 'sale'),
+        'userType' => $nt('activity_user', 'user'),
+        'productType' => $nt('activity_product', 'product'),
+        'purchaseType' => $nt('activity_purchase', 'purchase'),
+        'paymentType' => $nt('activity_payment', 'payment'),
+        'customerType' => $nt('activity_customer', 'customer'),
+        'billerType' => $nt('activity_biller', 'biller'),
+        'supplierType' => $nt('activity_supplier', 'supplier'),
+        'companyType' => $nt('activity_company', 'company'),
+        'categoryType' => $nt('activity_category', 'category'),
+        'subcategoryType' => $nt('activity_subcategory', 'subcategory'),
+        'brandType' => $nt('activity_brand', 'brand'),
+        'unitType' => $nt('activity_unit', 'unit'),
+        'warehouseType' => $nt('activity_warehouse', 'warehouse'),
+        'qualityType' => $nt('activity_quality', 'quality'),
+        'registerType' => $nt('activity_register', 'register'),
+        'activityError' => $nt('activity_error', 'Could not load activity'),
     ];
     $ntFlash = array_values(array_filter([
-        session('success') ? ['success', session('success')] : null,
+        session('success') && !session('activity_logged') ? ['success', session('success')] : null,
         session('error') ? ['error', session('error')] : null,
         session('status') ? ['info', session('status')] : null,
     ]));
@@ -487,14 +512,16 @@
         // ═══════════════════════════════════════════════════════
         (function () {
             const L = @json($ntLabels);
-            const LS_N = 'app-notifs', LS_S = 'app-stock-state';
+            const productShowUrl = @json(url('/admin/products/show'));
+            const activityUrl = @json(route('notifications.activity'));
+            const LS_N = 'app-notifs', LS_S = 'app-stock-state', LS_A = 'app-activity-state';
             const list = document.getElementById('alertList'), badge = document.getElementById('cartBadge');
             const btn = document.getElementById('cartIcon');
             if (!list || !badge) return;
 
             const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
             const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-            let acts = load(LS_N, []), state = load(LS_S, {}), stock = [], tab = 'all', failed = false;
+            let acts = load(LS_N, []), state = load(LS_S, {}), activityState = load(LS_A, {}), stock = [], systemActivity = [], tab = 'all', failed = false, activityFailed = false;
 
             const rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || 'en', { numeric: 'auto' });
             function ago(ts) {
@@ -519,6 +546,7 @@
                 }).filter(x => !x.gone).sort((a, b) => b.out - a.out);
             }
             function setStock(id, q, patch) { state[id] = Object.assign({ q: q, read: false, gone: false }, state[id] && state[id].q === q ? state[id] : {}, patch); save(LS_S, state); }
+            function setActivity(id, patch) { activityState[id] = Object.assign({ read: false, gone: false }, activityState[id] || {}, patch); save(LS_A, activityState); }
 
             window.notify = function (text, type) {
                 if (!text) return;
@@ -551,19 +579,20 @@
 
             function render() {
                 const S = stockItems(), outs = S.filter(x => x.out), lows = S.filter(x => !x.out);
-                const unread = S.filter(x => !x.read).length + acts.filter(n => !n.read).length;
+                const A = systemActivity.map(n => Object.assign({}, n, activityState[n.id] || {})).filter(n => !n.gone);
+                const unread = S.filter(x => !x.read).length + acts.filter(n => !n.read).length + A.filter(n => !n.read).length;
                 badge.textContent = unread > 99 ? '99+' : unread;
                 badge.style.display = unread ? 'inline-flex' : 'none';
-                document.querySelector('[data-n="all"]').textContent = S.length + acts.length;
+                document.querySelector('[data-n="all"]').textContent = S.length + acts.length + A.length;
                 document.querySelector('[data-n="stock"]').textContent = S.length;
-                document.querySelector('[data-n="act"]').textContent = acts.length;
+                document.querySelector('[data-n="act"]').textContent = A.length;
 
                 const rows = [];
                 const stockRow = x => row({
                     key: 's' + x.id, read: x.read, tone: x.out ? 'red' : 'amber', icon: x.out ? 'box-seam' : 'exclamation-triangle',
                     title: (x.p.name || x.p.code) + (x.p.name && x.p.code ? ' (' + x.p.code + ')' : ''),
                     sub: x.out ? L.out : L.low + ': ' + x.q + ' ' + L.left,
-                    actions: [{ href: '/products/show/' + x.id, act: 'view', label: L.view }].concat(x.read ? [] : [{ act: 'read', label: L.read }])
+                    actions: [{ href: productShowUrl + '/' + x.id, act: 'view', label: L.view }].concat(x.read ? [] : [{ act: 'read', label: L.read }])
                 });
                 const actRow = n => row({
                     key: 'a' + n.id, read: n.read, ts: n.ts, title: n.text,
@@ -571,16 +600,33 @@
                     icon: n.type === 'error' ? 'x-circle' : n.type === 'info' ? 'info-circle' : 'check-circle',
                     actions: n.read ? [] : [{ act: 'read', label: L.read }]
                 });
+                const systemRow = n => {
+                    const type = ({ sale:L.saleType, user:L.userType, product:L.productType, purchase:L.purchaseType, payment:L.paymentType,
+                        customer:L.customerType, biller:L.billerType, supplier:L.supplierType, company:L.companyType,
+                        category:L.categoryType, subcategory:L.subcategoryType, brand:L.brandType, unit:L.unitType,
+                        warehouse:L.warehouseType, quality:L.qualityType, register:L.registerType })[n.type] || n.type;
+                    const action = n.action === 'payment' ? L.payment : (L[n.action] || L.updated);
+                    const title = ['login', 'logout'].includes(n.action) ? `${n.actor} ${action}` : `${n.actor} ${action} ${type}: ${n.subject}`;
+                    return row({
+                        key: 'd' + n.id, read: n.read, ts: n.timestamp ? new Date(n.timestamp).getTime() : Date.now(),
+                        title, sub: n.actor, tone: n.action === 'deleted' ? 'red' : n.action === 'created' || n.action === 'payment' ? 'green' : 'blue',
+                        icon: n.action === 'deleted' ? 'trash3' : n.action === 'created' ? 'plus-circle' : n.action === 'payment' ? 'cash-coin' : n.action === 'closed' ? 'door-closed' : n.action === 'opened' ? 'door-open' : n.action === 'login' ? 'box-arrow-in-right' : n.action === 'logout' ? 'box-arrow-right' : 'pencil-square',
+                        actions: n.url ? [{ href: n.url, act: 'view', label: L.view }].concat(n.read ? [] : [{ act: 'read', label: L.read }]) : (n.read ? [] : [{ act: 'read', label: L.read }])
+                    });
+                };
 
                 if (tab !== 'act') outs.forEach(x => rows.push(stockRow(x)));
-                if (tab !== 'stock') acts.forEach(n => rows.push(actRow(n)));
+                if (tab !== 'stock') {
+                    A.forEach(n => rows.push(systemRow(n)));
+                    if (tab === 'all') acts.forEach(n => rows.push(actRow(n)));
+                }
                 if (tab !== 'act') lows.forEach(x => rows.push(stockRow(x)));
 
                 list.innerHTML = '';
                 if (!rows.length) {
                     const e = el('div', 'ntf-empty');
-                    if (failed && tab !== 'act') {
-                        e.appendChild(el('i', 'bi bi-wifi-off')); e.appendChild(el('div', 'fw-semibold', L.error));
+                    if ((failed && tab !== 'act') || (activityFailed && tab === 'act')) {
+                        e.appendChild(el('i', 'bi bi-wifi-off')); e.appendChild(el('div', 'fw-semibold', tab === 'act' ? L.activityError : L.error));
                         const r = el('button', 'ntf-act', L.retry); r.type = 'button'; r.dataset.act = 'retry'; e.appendChild(r);
                     } else {
                         e.appendChild(el('i', 'bi bi-bell-slash')); e.appendChild(el('div', 'fw-semibold', L.empty)); e.appendChild(el('small', '', L.emptyHint));
@@ -592,13 +638,15 @@
             // ---- actions (event delegation) ----
             list.addEventListener('click', e => {
                 const t = e.target.closest('[data-act]'); const item = e.target.closest('.ntf-item');
-                if (t && t.dataset.act === 'retry') return loadStock();
+                if (t && t.dataset.act === 'retry') return tab === 'act' ? loadActivity() : loadStock();
                 if (!item) return;
                 const key = item.dataset.key, id = key.slice(1), act = t ? t.dataset.act : 'read';
                 if (act === 'view') return;                                // normal link
                 if (key[0] === 's') {
                     const x = stockItems().find(i => String(i.id) === id); if (!x) return;
                     setStock(x.id, x.q, act === 'dismiss' ? { gone: true, read: true } : { read: true });
+                } else if (key[0] === 'd') {
+                    setActivity(id, act === 'dismiss' ? { gone: true, read: true } : { read: true });
                 } else {
                     if (act === 'dismiss') acts = acts.filter(n => String(n.id) !== id);
                     else acts.forEach(n => { if (String(n.id) === id) n.read = true; });
@@ -608,10 +656,12 @@
             });
             document.getElementById('ntfReadAll').addEventListener('click', () => {
                 stockItems().forEach(x => setStock(x.id, x.q, { read: true }));
+                systemActivity.forEach(n => setActivity(n.id, { read: true }));
                 acts.forEach(n => n.read = true); save(LS_N, acts); render();
             });
             document.getElementById('ntfClear').addEventListener('click', () => {
                 stockItems().forEach(x => setStock(x.id, x.q, { gone: true, read: true }));
+                systemActivity.forEach(n => setActivity(n.id, { gone: true, read: true }));
                 acts = []; save(LS_N, acts); render();
             });
             document.querySelectorAll('.ntf-tabs [data-tab]').forEach(b => b.addEventListener('click', () => {
@@ -628,6 +678,13 @@
                     .catch(err => { console.error('Failed to fetch product alerts:', err); failed = true; render(); });
             }
 
+            function loadActivity() {
+                fetch(activityUrl, { headers: { 'Accept': 'application/json' } })
+                    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(items => { systemActivity = Array.isArray(items) ? items : []; activityFailed = false; render(); })
+                    .catch(err => { console.error('Failed to fetch activity:', err); activityFailed = true; render(); });
+            }
+
             // ---- success messages become activity items ----
             @json($ntFlash).forEach(function (f) { window.notify(f[1], f[0]); });
 
@@ -635,6 +692,7 @@
             if (window.jQuery) {
                 jQuery(document).ajaxSuccess(function (e, xhr, opts, data) {
                     if (String(opts.type || 'GET').toUpperCase() === 'GET' || !data || typeof data !== 'object') return;
+                    if (data.activity_logged) return;
                     if (typeof data.success === 'string') window.notify(data.success, 'success');
                     else if (data.success === true && data.reference) window.notify(L.sale.replace(':ref', data.reference), 'success');
                 });
@@ -642,10 +700,10 @@
 
             // ---- keep in sync ----
             window.addEventListener('storage', e => { if (e.key === LS_N) { acts = load(LS_N, []); render(); } if (e.key === LS_S) { state = load(LS_S, {}); render(); } });
-            if (btn) btn.addEventListener('shown.bs.dropdown', loadStock);
-            setInterval(() => { loadStock(); }, 60000);
+            if (btn) btn.addEventListener('shown.bs.dropdown', () => { loadStock(); loadActivity(); });
+            setInterval(() => { loadStock(); loadActivity(); }, 60000);
             setInterval(render, 30000);                                   // refresh "x minutes ago"
-            render(); loadStock();
+            render(); loadStock(); loadActivity();
         })();
     });
     @if (!Request::is('admin/pos*'))

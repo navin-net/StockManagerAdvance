@@ -125,7 +125,10 @@
                         <button type="button" data-tab="act">Activity <b data-n="act">0</b></button>
                     </div>
                     <div id="alertList" class="ntf-list" aria-live="polite"></div>
-                    <a class="ntf-foot" href="{{ url('/products') }}">{{ __('messages.see_all') }} <i class="bi bi-arrow-right"></i></a>
+                    <div class="d-flex border-top">
+                        <a class="ntf-foot flex-fill text-center" href="{{ route('reports.stock-alerts') }}">{{ __('messages.stock_alerts') }}</a>
+                        <a class="ntf-foot flex-fill text-center border-start" href="{{ route('reports.activity') }}">{{ __('messages.activity_report') }}</a>
+                    </div>
                 </div>
             </div>
 

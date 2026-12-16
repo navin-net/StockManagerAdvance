@@ -307,6 +307,9 @@ class ProductController extends Controller
         return response()->json(['message' => __('messages.product_deleted_successfully'), 'redirect' => route('products.index')]);
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function deleteImage($id)
     {
         $path = DB::transaction(function () use ($id) {
@@ -331,56 +334,56 @@ class ProductController extends Controller
         return response()->json($subCategories);
     }
 
-public function showImportForm()
-{
-    return view('admin.products.imports', [
-        'pageTitle' => __('messages.products_import'),
-        'heading' => __('messages.products_import'),
-        'description' => __('messages.dashboard_welcome'),
-        'breadcrumbs' => [
-            ['label' => __('messages.products'), 'url' => route('products.index'), 'active' => false],
-            ['label' => __('messages.products_import'), 'url' => '', 'active' => true],
-        ]
-    ]);
-}
-
-public function import(Request $request)
-{
-    $validator = Validator::make($request->all(), [
-        'file' => ['required', 'file', 'mimes:xlsx,xls,csv'],
-    ]);
-
-    if ($validator->fails()) {
-        return response()->json([
-            'success' => false,
-            'messages' => [
-                'error_messages' => $validator->errors()->all(),
-            ],
-        ], 422);
+    public function showImportForm()
+    {
+        return view('admin.products.imports', [
+            'pageTitle' => __('messages.products_import'),
+            'heading' => __('messages.products_import'),
+            'description' => __('messages.dashboard_welcome'),
+            'breadcrumbs' => [
+                ['label' => __('messages.products'), 'url' => route('products.index'), 'active' => false],
+                ['label' => __('messages.products_import'), 'url' => '', 'active' => true],
+            ]
+        ]);
     }
 
-    $import = new ProductsImport();
+    public function import(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv'],
+        ]);
 
-    try {
-        Excel::import($import, $request->file('file'));
-    } catch (\Throwable $e) {
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'messages' => [
+                    'error_messages' => $validator->errors()->all(),
+                ],
+            ], 422);
+        }
+
+        $import = new ProductsImport();
+
+        try {
+            Excel::import($import, $request->file('file'));
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'messages' => [
+                    'error_messages' => ['Import failed: ' . $e->getMessage()],
+                ],
+            ], 422);
+        }
+
+        $messages = $import->getMessages();
+
         return response()->json([
-            'success' => false,
-            'messages' => [
-                'error_messages' => ['Import failed: ' . $e->getMessage()],
-            ],
-        ], 422);
+            'success'  => empty($messages['error_messages']),
+            'messages' => $messages,
+        ]);
     }
 
-    $messages = $import->getMessages();
-
-    return response()->json([
-        'success'  => empty($messages['error_messages']),
-        'messages' => $messages,
-    ]);
-}
-
-    public function barcodelabel(Request $request)
+    public function barcodeLabel(Request $request)
     {
 
 
@@ -393,8 +396,9 @@ public function import(Request $request)
             })
             ->select('id', 'code', 'name', 'image', 'selling_price')
             ->orderBy('name')
-            // ->take(3)      // or ->limit(10)
             ->get();
+
+
         // die($products);
 
         return view('admin.products.barcode-generator', [
@@ -403,8 +407,16 @@ public function import(Request $request)
             'description' => __('messages.dashboard_welcome'),
             'products' => $products,
             'breadcrumbs' => [
-                ['label' => __('messages.products'), 'url' => route('products.index'), 'active' => false],
-                ['label' => __('messages.barcode-generator'), 'url' => '', 'active' => true],
+                [
+                    'label' => __('messages.products'),
+                    'url' => route('products.index'),
+                    'active' => false
+                ],
+                [
+                    'label' => __('messages.barcode-generator'),
+                    'url' => '',
+                    'active' => true
+                ],
             ]
         ]);
     }
@@ -476,6 +488,9 @@ public function import(Request $request)
             Products::orderBy('id')->cursor()->map(fn ($p) => [$p->code, $p->name, $p->stock_quantity, $p->cost_price, $p->selling_price]));
     }
 
+    /**
+     * @throws \Throwable
+     */
     private function deleteProducts(array $ids): void
     {
         $paths = DB::transaction(function () use ($ids) {

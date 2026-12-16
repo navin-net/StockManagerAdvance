@@ -2,237 +2,121 @@
 
 @section('title', __('messages.view_sale'))
 
+@php
+    $paidTotal = (float) $sale->payments->where('status', 'completed')->sum('amount');
+    $balance = max(0, (float) $sale->total_amount - $paidTotal);
+    $subtotal = (float) ($sale->subtotal ?? $items->sum('subtotal'));
+    $discount = (float) ($sale->discount ?? 0);
+    $biller = $sale->biller;
+    $customer = $sale->customer;
+    $statusClass = match ($sale->status) { 'completed' => 'success', 'cancelled' => 'danger', default => 'warning' };
+    $paymentClass = $balance <= 0 ? 'success' : ($paidTotal > 0 ? 'partial' : 'warning');
+    $paymentMethodLabel = function ($method) {
+        $key = 'messages.' . ($method ?? '');
+        return $method && \Illuminate\Support\Facades\Lang::has($key) ? __($key) : ucfirst($method ?: '—');
+    };
+@endphp
+
+@push('styles')
+<style>
+    .sale-detail{--sd-line:var(--border-color);--sd-muted:var(--text-muted);color:var(--text-color)}
+    .sd-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1.1rem}.sd-head h1{font-size:1.5rem;font-weight:800;letter-spacing:-.035em;margin:0 0 .3rem}.sd-head .breadcrumb{font-size:.78rem;margin:0}.sd-head .breadcrumb a{color:var(--sd-muted);text-decoration:none}
+    .sd-actions{display:flex;flex-wrap:wrap;gap:.5rem}.sd-actions .btn{display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;font-weight:650}
+    .sd-paper,.sd-panel,.sd-metric{background:var(--card-bg);border:1px solid var(--sd-line);border-radius:14px;box-shadow:0 3px 14px rgba(20,35,60,.035)}.sd-paper{overflow:hidden}.sd-top{display:flex;justify-content:space-between;gap:1.5rem;padding:1.5rem;border-bottom:1px solid var(--sd-line);background:linear-gradient(135deg,var(--card-bg),var(--bg-color))}.sd-brand{display:flex;align-items:center;gap:.75rem}.sd-brand-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:13px;background:var(--brand);color:#fff;font-size:1.2rem}.sd-brand-name{font-size:1.15rem;font-weight:800}.sd-brand-meta{margin-top:.22rem;color:var(--sd-muted);font-size:.78rem}.sd-reference{text-align:right}.sd-reference small{display:block;color:var(--sd-muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.07em}.sd-reference strong{display:block;margin:.2rem 0 .45rem;color:var(--brand-text);font-size:1.1rem;overflow-wrap:anywhere}.sd-badges{display:flex;justify-content:flex-end;gap:.35rem;flex-wrap:wrap}.sd-badge{display:inline-flex;padding:.24rem .6rem;border-radius:999px;font-size:.68rem;font-weight:700;background:var(--hover-bg);color:var(--sd-muted)}.sd-badge.success{background:rgba(34,197,94,.13);color:#16864b}.sd-badge.warning{background:rgba(245,158,11,.14);color:#a66900}.sd-badge.danger{background:rgba(229,72,77,.13);color:#c9353b}.sd-badge.partial{background:rgba(14,165,233,.13);color:#087caf}
+    .sd-parties{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem;padding:1.35rem 1.5rem;border-bottom:1px solid var(--sd-line)}.sd-party-label{margin-bottom:.45rem;color:var(--sd-muted);font-size:.69rem;font-weight:750;text-transform:uppercase;letter-spacing:.07em}.sd-party-name{font-size:.95rem;font-weight:750;margin-bottom:.3rem}.sd-party-line{color:var(--sd-muted);font-size:.78rem;line-height:1.55;overflow-wrap:anywhere}.sd-party-line i{width:16px;margin-right:.2rem}
+    .sd-section-head{display:flex;justify-content:space-between;align-items:center;gap:.7rem;padding:1rem 1.25rem;border-bottom:1px solid var(--sd-line)}.sd-section-head h2{font-size:.94rem;font-weight:750;margin:0}.sd-count{padding:.22rem .55rem;border-radius:999px;background:var(--bg-color);color:var(--sd-muted);font-size:.7rem;font-weight:650}
+    .sd-table{width:100%;border-collapse:collapse}.sd-table th{padding:.7rem .85rem;background:var(--bg-color);color:var(--sd-muted);font-size:.69rem;font-weight:700;text-align:left;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}.sd-table td{padding:.78rem .85rem;border-bottom:1px solid var(--sd-line);font-size:.8rem;vertical-align:middle}.sd-table tbody tr:last-child td{border-bottom:0}.sd-product{font-weight:700}.sd-code{margin-top:.12rem;color:var(--sd-muted);font-size:.7rem}.sd-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.sd-line-total{font-weight:750}.sd-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,.7fr);gap:1rem;padding:1.25rem;border-top:1px solid var(--sd-line)}.sd-note{align-self:start;padding:.85rem 1rem;border-radius:10px;background:var(--bg-color);color:var(--sd-muted);font-size:.78rem;line-height:1.5}.sd-totals{display:grid;gap:.62rem}.sd-total-row{display:flex;justify-content:space-between;gap:1rem;color:var(--sd-muted);font-size:.82rem}.sd-total-row strong{color:var(--text-color);font-weight:700;font-variant-numeric:tabular-nums}.sd-grand{margin-top:.15rem;padding-top:.75rem;border-top:1px solid var(--sd-line);font-size:.9rem;color:var(--text-color);font-weight:750}.sd-grand strong{color:var(--brand-text);font-size:1.25rem}
+    .sd-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1rem 0}.sd-metric{padding:.9rem 1rem}.sd-metric span{display:block;color:var(--sd-muted);font-size:.74rem;font-weight:650}.sd-metric strong{display:block;margin-top:.25rem;font-size:1.2rem;font-weight:800;font-variant-numeric:tabular-nums}.sd-history{margin-top:1rem;overflow:hidden}.sd-method{display:inline-flex;align-items:center;gap:.4rem;font-weight:650}.sd-method i{color:var(--brand-text)}.sd-empty{padding:1.6rem;text-align:center;color:var(--sd-muted);font-size:.8rem}
+    .sd-print-footer{display:none}
+    @media(max-width:800px){.sd-parties{grid-template-columns:repeat(2,minmax(0,1fr))}.sd-bottom{grid-template-columns:1fr}.sd-note{order:2}}
+    @media(max-width:560px){.sd-head{align-items:flex-start;flex-direction:column}.sd-actions{width:100%}.sd-actions .btn{flex:1;justify-content:center}.sd-top{padding:1rem;flex-direction:column}.sd-reference{text-align:left}.sd-badges{justify-content:flex-start}.sd-parties{grid-template-columns:1fr;padding:1rem;gap:1rem}.sd-table th,.sd-table td{padding:.65rem .5rem}.sd-hide-sm{display:none}.sd-metrics{gap:.5rem}.sd-metric{padding:.75rem}.sd-metric strong{font-size:1rem}}
+    @page{size:A4;margin:13mm}
+    @media print{
+        html,body{background:#fff!important;color:#172b4d!important;font-size:10pt!important}
+        body *{visibility:hidden!important}
+        .sale-detail,.sd-paper,.sd-paper *{visibility:visible!important}
+        .sale-detail{position:absolute!important;inset:0!important;width:100%!important;padding:0!important;margin:0!important}
+        .sd-head,.sd-actions,.sd-metrics,.sd-history,.sidebar,.header,.footer,.back-to-top{display:none!important}
+        .sd-paper{position:relative!important;width:100%!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#172b4d!important;font-size:9pt!important}
+        .sd-top{background:#fff!important;padding:0 0 12mm!important;border-color:#d9dee7!important}
+        .sd-brand-icon{background:#243b68!important;color:#fff!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+        .sd-brand-name{font-size:16pt!important}.sd-reference strong{color:#243b68!important}
+        .sd-parties{grid-template-columns:1fr 1fr 1fr!important;gap:8mm!important;padding:9mm 0!important;border-color:#d9dee7!important}
+        .sd-section-head{padding:7mm 0 3mm!important;border-color:#d9dee7!important}
+        .sd-table th{background:#f1f4f8!important;color:#475467!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+        .sd-table th,.sd-table td{padding:3mm 2.5mm!important;border-color:#d9dee7!important;font-size:8.5pt!important}
+        .sd-table thead{display:table-header-group}.sd-table tr{break-inside:avoid;page-break-inside:avoid}
+        .sd-bottom{grid-template-columns:1fr .8fr!important;padding:7mm 0!important;border-color:#d9dee7!important;break-inside:avoid;page-break-inside:avoid}
+        .sd-note{background:#f6f8fb!important;color:#475467!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+        .sd-total-row,.sd-total-row strong,.sd-grand,.sd-grand strong{color:#172b4d!important}
+        .sd-grand{border-color:#aeb8c7!important}.sd-grand strong{font-size:12pt!important}
+        .sd-badge{border:1px solid #aeb8c7!important;background:#fff!important;color:#172b4d!important}
+        .sd-print-footer{display:flex!important;justify-content:space-between;gap:1rem;margin-top:8mm;padding-top:4mm;border-top:1px solid #d9dee7;color:#667085!important;font-size:8pt!important}
+    }
+</style>
+@endpush
+
 @section('content')
-    <div class="container-fluid sv">
-        <div class="row g-4">
-            <div class="col-xl-12">
-                <article class="inv" id="invoice">
-
-                    <!-- Top: brand + invoice numbers -->
-                    <header class="inv-top">
-                        <div>
-                            <div class="inv-brand">
-                                <span class="inv-brand__mark">&#128717;</span>
-                                <span class="inv-brand__name">COMPANY NAME</span>
-                            </div>
-                            <div class="dp-muted mt-2">Company Address, Phnom Penh, Cambodia</div>
-                        </div>
-                        <div class="inv-top__right">
-                            <div class="inv-no">Ref <span>#INV-0001</span></div>
-                            <div class="inv-dates">
-                                <div><span class="dp-muted">Date :</span> Oct 15, 2026</div>
-                                <div><span class="dp-muted">Due Date :</span> Oct 30, 2026</div>
-                            </div>
-                        </div>
-                    </header>
-
-                    <!-- From / To / Payment status -->
-                    <section class="inv-parties">
-                        <div>
-                            <div class="inv-tag">From</div>
-                            <div class="inv-name">BILLER NAME</div>
-                            <div class="dp-muted">Biller Address</div>
-                            <div><span class="dp-muted">Email :</span> biller@example.com</div>
-                            <div><span class="dp-muted">Phone :</span> 012 345 678</div>
-                        </div>
-
-                        <div>
-                            <div class="inv-tag">To</div>
-                            <div class="inv-name">CUSTOMER NAME</div>
-                            <div class="dp-muted">Customer Address</div>
-                            <div><span class="dp-muted">Email :</span> customer@example.com</div>
-                            <div><span class="dp-muted">Phone :</span> 098 765 432</div>
-                        </div>
-
-                        <div>
-                            <div class="inv-tag">Payment Status</div>
-                            <div class="inv-pills">
-                                <span class="dp-pill dp-pill--success">Paid</span>
-                                <span class="inv-ghost inv-ghost--success">Completed</span>
-                            </div>
-                            <div class="inv-qr">
-                                <svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg">
-                                    <rect width="10" height="10" fill="#fff"/>
-                                    <path d="M0 0h4v4H0zM6 0h4v4H6zM0 6h4v4H0zM6 6h2v2H6zM8 8h2v2H8z" fill="#000"/>
-                                </svg>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="inv-for">
-                        <span class="dp-muted">Invoice For :</span> Sale note
-                    </section>
-
-                    <!-- Items -->
-                    <section class="inv-items">
-                        <div class="table-responsive">
-                            <table class="dp-table inv-table">
-                                <thead>
-                                <tr>
-                                    <th>Product</th>
-                                    <th class="text-end">Quantity</th>
-                                    <th class="text-end">Sale Price</th>
-                                    <th class="text-end">Discount</th>
-                                    <th class="text-end">Total</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr>
-                                    <td class="fw-bold">Product Name 1</td>
-                                    <td class="text-end dp-num">2</td>
-                                    <td class="text-end dp-num">$10.00</td>
-                                    <td class="text-end dp-num">$0.00</td>
-                                    <td class="text-end dp-num fw-bold">$20.00</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold">Product Name 2</td>
-                                    <td class="text-end dp-num">1</td>
-                                    <td class="text-end dp-num">$30.00</td>
-                                    <td class="text-end dp-num">$5.00</td>
-                                    <td class="text-end dp-num fw-bold">$25.00</td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div class="inv-totals">
-                            <div><span>Sub Total</span><span class="dp-num">$50.00</span></div>
-                            <div><span>Item Discount</span><span class="dp-num">&minus;$5.00</span></div>
-                            <div><span>Discount</span><span class="dp-num">&minus;$2.00</span></div>
-                            <div><span>VAT</span><span class="dp-num">$4.30</span></div>
-                            <div class="inv-grand">
-                                <span>Total Amount</span><strong class="dp-num">$47.30</strong>
-                            </div>
-                            <div class="inv-words">Amount in Words : Forty-seven dollars and thirty cents</div>
-                            <div class="inv-paidrow"><span>Paid</span><span class="dp-num">$47.30</span></div>
-                            <div class="inv-paidrow">
-                                <span>Balance</span><span class="dp-num fw-bold">$0.00</span>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- Terms / notes / signature -->
-                    <section class="inv-foot">
-                        <div>
-                            <div class="inv-tag inv-tag--dark">Terms and Conditions</div>
-                            <p class="dp-muted">Payment is due within 15 days of the invoice date.</p>
-                            <div class="inv-tag inv-tag--dark">Notes</div>
-                            <p class="dp-muted mb-0">Please quote invoice number INV-0001 when remitting funds.</p>
-                        </div>
-                        <div class="inv-sign">
-                            <div class="inv-sign__line"></div>
-                            <div>BILLER NAME</div>
-                            <div class="dp-muted">Biller</div>
-                        </div>
-                    </section>
-
-                    <footer class="inv-end">
-                        <div class="inv-brand inv-brand--center">
-                            <span class="inv-brand__mark">&#128717;</span>
-                            <span class="inv-brand__name">COMPANY NAME</span>
-                        </div>
-                        <div class="dp-muted">Thank you for your business.</div>
-                    </footer>
-                </article>
-            </div>
+<div class="container-fluid sale-detail">
+    <header class="sd-head">
+        <div>
+            <h1>{{ __('messages.sale_details') }}</h1>
+            <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('messages.dashboard') }}</a></li><li class="breadcrumb-item"><a href="{{ route('sales.index') }}">{{ __('messages.sales_list') }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ $sale->reference }}</li></ol></nav>
         </div>
+        <div class="sd-actions">
+            <a class="btn btn-outline-custom" href="{{ route('sales.index') }}"><i class="bi bi-arrow-left"></i>{{ __('messages.back_to_sales') }}</a>
+            <a class="btn btn-outline-custom" href="{{ route('sales.edit', $sale->id) }}"><i class="bi bi-pencil"></i>{{ __('messages.edit_sale') }}</a>
+            @if ($balance > 0 && $sale->status !== 'cancelled')<a class="btn btn-primary" href="{{ route('sales.payments', $sale->id) }}"><i class="bi bi-credit-card"></i>{{ __('messages.add_payments') }}</a>@endif
+            <button class="btn btn-outline-custom" type="button" onclick="window.print()"><i class="bi bi-printer"></i>{{ __('messages.print_invoice') }}</button>
+        </div>
+    </header>
 
-        <style>
-            .sv {
-                --paper: var(--card-bg);
-                --ink: var(--text-color);
-                --soft: var(--text-muted);
-                --rule: var(--border-color);
-                --head: var(--ink3);
-                --ok: #198754;
-                --ok-text: #198754;
-                --due-text: #dc3545;
-            }
-            [data-bs-theme="dark"] .sv {
-                --ok-text: #75b798;
-                --due-text: #ea868f;
-            }
-
-            /* helpers (replace Bootstrap classes) */
-            .dp-muted { color: var(--soft); }
-            .dp-num { font-variant-numeric: tabular-nums; }
-            .text-end { text-align: right; }
-            .text-center { text-align: center; }
-            .fw-bold { font-weight: 700; }
-            .mt-2 { margin-top: .5rem; }
-            .mb-0 { margin-bottom: 0; }
-            .table-responsive { overflow-x: auto; }
-
-            .dp-table { width: 100%; border-collapse: collapse; }
-            .dp-table th { background: var(--head); text-align: left; padding: .7rem .8rem; font-weight: 600; }
-            .dp-table th.text-end { text-align: right; }
-            .dp-table td { padding: .8rem; border-bottom: 1px solid var(--rule); }
-
-            .dp-pill { display: inline-block; padding: .15rem .6rem; border-radius: 5px;
-                font-size: .75rem; font-weight: 600; line-height: 1.6; }
-            .dp-pill--success { background: rgba(25,135,84,.15); color: var(--ok-text); }
-
-            /* ===== Invoice paper ===== */
-            .inv { background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius);
-                overflow: hidden; font-size: .95rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            .inv > section, .inv > header, .inv > footer { padding: 1.5rem 1.75rem; border-bottom: 1px solid var(--rule); }
-            .inv > footer { border-bottom: 0; }
-
-            .inv-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
-            .inv-brand { display: inline-flex; align-items: center; gap: .6rem; }
-            .inv-brand__mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
-                background: var(--brand); color: #fff; font-size: 1.25rem; }
-            .inv-brand__name { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
-            .inv-brand--center { margin-bottom: .6rem; }
-            .inv-top__right { text-align: right; }
-            .inv-no { font-size: 1.15rem; font-weight: 700; color: var(--soft); }
-            .inv-no span { color: var(--brand-text); }
-            .inv-dates { margin-top: .35rem; line-height: 1.8; }
-
-            .inv-parties { display: grid; grid-template-columns: 1fr 1fr 190px; gap: 1.5rem; line-height: 1.8; }
-            .inv-tag { font-weight: 500; color: var(--soft); margin-bottom: .2rem; }
-            .inv-tag--dark { color: var(--ink); font-weight: 700; }
-            .inv-name { font-size: 1.25rem; font-weight: 700; line-height: 1.4; }
-            .inv-pills { display: flex; flex-wrap: wrap; gap: .35rem; }
-            .inv-ghost { display: inline-flex; align-items: center; padding: .05rem .5rem; border-radius: 5px;
-                border: 1px solid currentColor; font-size: .75rem; font-weight: 600; line-height: 1.6; }
-            .inv-ghost--success { color: var(--ok-text); }
-
-            .inv-qr { margin-top: .9rem; width: 100px; height: 100px; padding: 4px; background: #fff;
-                border: 1px solid var(--rule); border-radius: 6px; }
-            .inv-qr svg { width: 100%; height: 100%; display: block; }
-
-            .inv-for { padding-top: 1.1rem !important; padding-bottom: 0 !important; border-bottom: 0 !important; }
-            .inv-items { padding-top: 1.25rem !important; }
-
-            .inv-totals { width: 100%; max-width: 370px; margin: 1.25rem 0 0 auto; }
-            .inv-totals > div { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 0;
-                color: var(--soft); border-bottom: 1px solid var(--rule); }
-            .inv-totals > .inv-grand { align-items: baseline; color: var(--ink); border-bottom: 0; padding-bottom: .15rem; }
-            .inv-grand span { font-size: 1.15rem; font-weight: 700; }
-            .inv-grand strong { font-size: 1.35rem; }
-            .inv-totals > .inv-words { display: block; border-bottom: 0; padding-top: .2rem; font-size: .85rem; }
-            .inv-totals > .inv-paidrow { color: var(--ink); }
-            .inv-totals > .inv-paidrow.is-due { color: var(--due-text); }
-            .inv-totals > .inv-paidrow:last-child { border-bottom: 0; }
-
-            .inv-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1.5rem; }
-            .inv-foot p { margin: 0 0 1.1rem; }
-            .inv-sign { min-width: 200px; text-align: center; }
-            .inv-sign__line { height: 46px; border-bottom: 1px solid var(--ink); margin-bottom: .5rem; }
-            .inv-end { text-align: center; }
-
-            @media (max-width: 767.98px) {
-                .inv-parties { grid-template-columns: 1fr; }
-                .inv-top__right { text-align: left; }
-            }
-            @media print {
-                @page { margin: 10mm; }
-                body * { visibility: hidden; }
-                #invoice, #invoice * { visibility: visible; }
-                #invoice { position: absolute; left: 0; top: 0; width: 100%; border: 0; border-radius: 0; background: #fff; color: #000; --paper: #fff; --ink: #000; --soft: #555; --rule: #ddd; --head: #f3f3f3; --brand-text: #4343B8; --ok-text: #198754; --due-text: #dc3545; }
-                .inv { border: 0; border-radius: 0; }
-            }
-        </style>
+    <div class="sd-metrics">
+        <article class="sd-metric"><span>{{ __('messages.total_amount') }}</span><strong>${{ number_format($sale->total_amount, 2) }}</strong></article>
+        <article class="sd-metric"><span>{{ __('messages.paid') }}</span><strong>${{ number_format($paidTotal, 2) }}</strong></article>
+        <article class="sd-metric"><span>{{ __('messages.balance_due') }}</span><strong>${{ number_format($balance, 2) }}</strong></article>
     </div>
+
+    <article class="sd-paper">
+        <header class="sd-top">
+            <div>
+                <div class="sd-brand"><span class="sd-brand-icon"><i class="bi bi-receipt"></i></span><div><div class="sd-brand-name">{{ $biller->name ?? ($shopInfo->name_shop ?? config('app.name')) }}</div><div class="sd-brand-meta">{{ $biller->address ?? $biller->city ?? '' }}</div></div></div>
+            </div>
+            <div class="sd-reference">
+                <small>{{ __('messages.invoice_reference') }}</small><strong>{{ $sale->reference }}</strong>
+                <div class="sd-badges"><span class="sd-badge {{ $statusClass }}">{{ __('messages.' . $sale->status) }}</span><span class="sd-badge {{ $paymentClass }}">{{ __('messages.' . ($balance <= 0 ? 'paid' : ($paidTotal > 0 ? 'partial' : 'unpaid'))) }}</span></div>
+            </div>
+        </header>
+
+        <section class="sd-parties">
+            <div><div class="sd-party-label">{{ __('messages.biller') }}</div><div class="sd-party-name">{{ $biller->name ?? ($shopInfo->name_shop ?? '—') }}</div>
+                @if($biller?->address)<div class="sd-party-line"><i class="bi bi-geo-alt"></i>{{ $biller->address }}{{ $biller->city ? ', '.$biller->city : '' }}</div>@endif
+                @if($biller?->email)<div class="sd-party-line"><i class="bi bi-envelope"></i>{{ $biller->email }}</div>@endif
+                @if($biller?->phone)<div class="sd-party-line"><i class="bi bi-telephone"></i>{{ $biller->phone }}</div>@endif
+            </div>
+            <div><div class="sd-party-label">{{ __('messages.customer') }}</div><div class="sd-party-name">{{ $customer->name ?? __('messages.walk_in_customer') }}</div>
+                @if($customer?->address)<div class="sd-party-line"><i class="bi bi-geo-alt"></i>{{ $customer->address }}{{ $customer->city ? ', '.$customer->city : '' }}</div>@endif
+                @if($customer?->email)<div class="sd-party-line"><i class="bi bi-envelope"></i>{{ $customer->email }}</div>@endif
+                @if($customer?->phone)<div class="sd-party-line"><i class="bi bi-telephone"></i>{{ $customer->phone }}</div>@endif
+            </div>
+            <div><div class="sd-party-label">{{ __('messages.sale_information') }}</div><div class="sd-party-name">{{ $sale->sale_type === 'pos' ? __('messages.pos_sale') : __('messages.standard_sale') }}</div><div class="sd-party-line"><i class="bi bi-calendar3"></i>{{ $sale->date?->format('d M Y, H:i') }}</div>@if($sale->user)<div class="sd-party-line"><i class="bi bi-person"></i>{{ $sale->user->name }}</div>@endif</div>
+        </section>
+
+        <section>
+            <div class="sd-section-head"><h2>{{ __('messages.items') }}</h2><span class="sd-count">{{ number_format($items->sum('quantity')) }} {{ __('messages.units') }}</span></div>
+            <div class="table-responsive"><table class="sd-table"><thead><tr><th>{{ __('messages.product') }}</th><th class="text-end">{{ __('messages.quantity') }}</th><th class="text-end">{{ __('messages.sale_price') }}</th><th class="text-end">{{ __('messages.line_total') }}</th></tr></thead>
+                <tbody>@forelse($items as $item)<tr><td><div class="sd-product">{{ $item->product_name ?? $item->product->name ?? '—' }}</div>@if($item->product?->code)<div class="sd-code">{{ $item->product->code }}</div>@endif</td><td class="sd-num">{{ number_format($item->quantity) }}</td><td class="sd-num">${{ number_format($item->sale_price, 2) }}</td><td class="sd-num sd-line-total">${{ number_format($item->subtotal, 2) }}</td></tr>@empty<tr><td colspan="4" class="sd-empty">{{ __('messages.no_items') }}</td></tr>@endforelse</tbody>
+            </table></div>
+            <div class="sd-bottom"><div class="sd-note"><strong>{{ __('messages.sale_note') }}</strong><br>{{ $sale->note ?: __('messages.no_sale_note') }}</div><div class="sd-totals"><div class="sd-total-row"><span>{{ __('messages.subtotal') }}</span><strong>${{ number_format($subtotal, 2) }}</strong></div>@if($discount > 0)<div class="sd-total-row"><span>{{ __('messages.discount') }}</span><strong>−${{ number_format($discount, 2) }}</strong></div>@endif<div class="sd-total-row sd-grand"><span>{{ __('messages.total_amount') }}</span><strong>${{ number_format($sale->total_amount, 2) }}</strong></div><div class="sd-total-row"><span>{{ __('messages.paid') }}</span><strong>${{ number_format($paidTotal, 2) }}</strong></div><div class="sd-total-row"><span>{{ __('messages.balance_due') }}</span><strong>${{ number_format($balance, 2) }}</strong></div></div></div>
+        </section>
+        <footer class="sd-print-footer"><span>{{ __('messages.thank_you_for_business') }}</span><span>{{ __('messages.invoice_reference') }}: {{ $sale->reference }} · {{ $sale->date?->format('d M Y') }}</span></footer>
+    </article>
+
+    <section class="sd-panel sd-history">
+        <div class="sd-section-head"><h2>{{ __('messages.payment_history') }}</h2><span class="sd-count">{{ $sale->payments->count() }}</span></div>
+        <div class="table-responsive"><table class="sd-table"><thead><tr><th>{{ __('messages.date') }}</th><th>{{ __('messages.payment_method') }}</th><th class="sd-hide-sm">{{ __('messages.reference') }}</th><th>{{ __('messages.status') }}</th><th class="text-end">{{ __('messages.amount') }}</th></tr></thead><tbody>
+            @forelse($sale->payments->sortByDesc('paid_at') as $payment)<tr><td>{{ $payment->paid_at?->format('d M Y, H:i') ?? '—' }}</td><td><span class="sd-method"><i class="bi bi-{{ $payment->method === 'cash' ? 'cash-coin' : ($payment->method === 'qr' ? 'qr-code' : 'credit-card') }}"></i>{{ $paymentMethodLabel($payment->method) }}</span></td><td class="sd-hide-sm">{{ $payment->reference ?: '—' }}</td><td><span class="sd-badge {{ $payment->status === 'completed' ? 'success' : 'warning' }}">{{ __('messages.' . $payment->status) }}</span></td><td class="sd-num sd-line-total">${{ number_format($payment->amount, 2) }}</td></tr>@empty<tr><td colspan="5" class="sd-empty">{{ __('messages.no_payments_recorded') }}</td></tr>@endforelse
+        </tbody></table></div>
+    </section>
+</div>
 @endsection

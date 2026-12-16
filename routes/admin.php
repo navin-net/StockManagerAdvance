@@ -1,13 +1,14 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\{AuthController, BillerController,SupplierController, BrandController, CategoriesController, CustomerController, GroupsController, PosController, ProductController, ProfileController, PurchasesController, QualitysController, ReportsController, SalesController, ShopController, SubCategoryController, UnitController, UserController, WarehouseController};
+use App\Http\Controllers\Admin\{ActivityController, AuthController, BillerController,SupplierController, BrandController, CategoriesController, CustomerController, GroupsController, PosController, ProductController, ProfileController, PurchasesController, QualitysController, ReportsController, SalesController, ShopController, SubCategoryController, UnitController, UserController, WarehouseController};
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     // Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     Route::get('/', [AuthController::class, 'dashboard'])->name('admin.dashboard');
+    Route::get('/notifications/activity', [ActivityController::class, 'index'])->name('notifications.activity');
 
     //Management Profile
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.edit');
@@ -33,8 +34,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
             ->name('import.form');
         Route::post('/import', [ProductController::class, 'import'])
             ->name('import');
-        Route::get('/code-label', [ProductController::class, 'barcodelabel'])
-            ->name('barcodelabel');
+        Route::get('/code-label', [ProductController::class, 'barcodeLabel'])
+            ->name('barcodeLabel');
         Route::post('/adjustment', [ProductController::class, 'storeAdjustment'])->name('adjustment.store');
         Route::get('/adjustment', [ProductController::class, 'adjustment'])
             ->name('adjustment');
@@ -61,7 +62,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
         Route::get('/show/{id}', [PurchasesController::class, 'show'])->name('purchases.show');
         Route::get('/getData', [PurchasesController::class, 'getData'])->name('purchases.getData');
     });
-    // Megement Permission
+    // Management Permission
     Route::resource('users', UserController::class)->except(['show'])->middleware('can:manage-users');
     Route::resource('billers', BillerController::class)->except(['show'])->middleware('can:manage-users');
     Route::prefix('billers')->middleware('can:manage-users')->group(function () {
@@ -117,6 +118,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
             ->name('reports.daily-sales.pdf');
         Route::get('/product-sales', [ReportsController::class, 'productSalesReport'])
             ->name('reports.product-sales');
+        Route::get('/stock-alerts', [ReportsController::class, 'stockAlerts'])
+            ->name('reports.stock-alerts');
+        Route::get('/activity', [ReportsController::class, 'activityReport'])
+            ->name('reports.activity');
 
         Route::get('monthly-purchases', [ReportsController::class, 'monthly_purchases'])
             ->name('admin.reports.monthly-purchases');

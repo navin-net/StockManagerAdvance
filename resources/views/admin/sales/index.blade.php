@@ -95,6 +95,21 @@
         table.pl-table input[type=checkbox] { width: 1.05rem; height: 1.05rem; accent-color: var(--brand); cursor: pointer; }
         table.dataTable > thead > tr > th.sorting:before, table.dataTable > thead > tr > th.sorting:after { opacity: .25; }
         table.pl-table td:last-child .btn { border-radius: 8px; }
+        .sale-action { display: flex; justify-content: center; }
+        .sale-action-trigger { display: inline-flex; align-items: center; gap: .48rem; min-height: 36px; padding: .4rem .7rem; border: 1px solid var(--border-color); border-radius: 9px; background: var(--card-bg); color: var(--text-color); font-size: .8rem; font-weight: 650; line-height: 1; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
+        .sale-action-trigger > .bi-three-dots { font-size: 1.1rem; }
+        .sale-action-trigger:hover, .sale-action.show .sale-action-trigger { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-text); }
+        .sale-action-trigger:focus-visible { outline: 0; box-shadow: 0 0 0 .2rem rgba(var(--brand-rgb), .18); }
+        .sale-action-chevron { font-size: .65rem; opacity: .65; }
+        .sale-action-menu { min-width: 218px; padding: .4rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--card-bg); box-shadow: 0 12px 32px rgba(20, 35, 60, .16); }
+        .sale-action-menu .dropdown-item { display: flex; align-items: center; gap: .7rem; min-height: 38px; padding: .55rem .65rem; border-radius: 8px; color: var(--text-color); font-size: .82rem; }
+        .sale-action-menu .dropdown-item i { width: 17px; color: var(--text-muted); text-align: center; }
+        .sale-action-menu .dropdown-item:hover, .sale-action-menu .dropdown-item:focus { transform: none; background: var(--hover-bg); color: var(--brand-text); }
+        .sale-action-menu .dropdown-item:hover i { color: var(--brand); }
+        .sale-action-menu .dropdown-item.text-danger { color: #dc3545 !important; }
+        .sale-action-menu .dropdown-item.text-danger i { color: #dc3545; }
+        .sale-action-menu .dropdown-item.text-danger:hover { background: rgba(220, 53, 69, .08); }
+        .sale-action-menu .dropdown-divider { margin: .35rem .4rem; border-color: var(--border-color); }
 
         /* cells */
         .pl-ref { font-weight: 700; letter-spacing: .01em; white-space: nowrap; }

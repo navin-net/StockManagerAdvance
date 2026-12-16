@@ -63,6 +63,11 @@ class Sale extends Model
         return $this->belongsTo(Companies::class,'customer_id');
     }
 
+    public function biller(): BelongsTo
+    {
+        return $this->belongsTo(Companies::class, 'biller_id');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class,'user_id');
@@ -71,9 +76,33 @@ class Sale extends Model
 
 
 
-    public static function generateReference(): string
+    public static function generateReference(string $prefix = 'SALE'): string
     {
-        return 'SALE-' . now()->format('Ymd') . '-' . \Illuminate\Support\Str::ulid();
+        $prefix = strtoupper($prefix);
+        $date = now()->format('Ymd');
+
+        if ($prefix === 'POS') {
+            $start = $prefix . '-' . $date . '-';
+            $sequence = static::where('reference', 'like', $start . '%')
+                ->pluck('reference')
+                ->map(function ($reference) use ($start) {
+                    $suffix = substr($reference, strlen($start));
+                    return ctype_digit($suffix) && (int) $suffix < 100000 ? (int) $suffix : 0;
+                })
+                ->max() ?? 0;
+
+            do {
+                $reference = $start . str_pad((string) ++$sequence, 3, '0', STR_PAD_LEFT);
+            } while (static::where('reference', $reference)->exists());
+
+            return $reference;
+        }
+
+        do {
+            $reference = $prefix . '-' . $date . '-' . random_int(100000, 999999);
+        } while (static::where('reference', $reference)->exists());
+
+        return $reference;
     }
 
 

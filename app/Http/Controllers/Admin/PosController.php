@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Admin\BaseController;
-use App\Models\{Brand, Categories, Companies, Payment, Products, Sale, SaleItem, Warehouses,PosRegisters};
+use App\Models\{ActivityLog, Brand, Categories, Companies, Payment, Products, Sale, SaleItem, Warehouses,PosRegisters};
 
 class PosController extends BaseController
 {
@@ -64,6 +64,8 @@ class PosController extends BaseController
             DB::table('pos_registers')->where('id', $id)->update(['reference' => 'POS-' . now()->format('Ymd') . '-' . $id]);
             return $id;
         });
+        $registerReference = DB::table('pos_registers')->where('id', $registerId)->value('reference') ?? ('#' . $registerId);
+        ActivityLog::record('opened', 'register', (int) $registerId, $registerReference, route('reports.open-register'));
 
         session([
             'register_opened' => true,
@@ -83,19 +85,21 @@ class PosController extends BaseController
             'total_cash' => 'required|numeric|min:0',
         ]);
 
-        DB::transaction(function () use ($validated) {
+        $register = DB::transaction(function () use ($validated) {
             $register = DB::table('pos_registers')->where('user_id', auth()->id())->where('status', 'open')->lockForUpdate()->first();
             abort_unless($register, 422, 'No open register found');
             DB::table('pos_registers')->where('id', $register->id)->update([
                 'total_cash' => round($validated['total_cash'], 2), 'closed_by' => auth()->id(),
                 'closed_at' => now(), 'status' => 'closed',
             ]);
+            return $register;
         });
+        ActivityLog::record('closed', 'register', (int) $register->id, $register->reference ?? ('#' . $register->id), route('reports.open-register'));
 
         // Clear session
         session()->forget(['register_opened', 'cash_register_id']);
 
-        return redirect('/admin')->with('success', 'Cash register closed successfully.');
+        return redirect('/admin')->with('success', 'Cash register closed successfully.')->with('activity_logged', true);
     }
 
 
@@ -212,7 +216,7 @@ class PosController extends BaseController
                 throw \Illuminate\Validation\ValidationException::withMessages(['amount_paid' => 'Noncash payments cannot exceed the total']);
             }
             $sale = Sale::create([
-                'reference' => Sale::generateReference(),
+                'reference' => Sale::generateReference('POS'),
                 'customer_id' => $data['customer_id'] ?? null,
                 'warehouse_id' => $data['warehouse_id'] ?? null,
                 'cash_register_id' => $register->id,
@@ -244,7 +248,7 @@ class PosController extends BaseController
             return $sale;
         }, 3);
         return response()->json([
-            'success' => true, 'sale_id' => $sale->id,
+            'success' => true, 'activity_logged' => true, 'sale_id' => $sale->id,
             'reference' => $sale->reference, 'receipt_url' => route('pos.receipt', $sale->id),
         ]);
     }
