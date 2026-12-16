@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @method static count()
+ * @method static orderBy(string $string)
  */
 class Products extends Model
 {

@@ -54,22 +54,22 @@ class SalesController extends Controller
                 return $row->created_at ? $row->created_at->format('Y-m-d H:i:s') : '';
             })
             ->addColumn('action', function ($data) {
-                return '<div class="dropdown">
-                    <button class="btn btn-sm btn-primary dropdown-toggle" data-bs-toggle="dropdown">
-                        ' . __('messages.actions') . '
+                return '<div class="dropdown sale-action">
+                    <button type="button" class="sale-action-trigger" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-three-dots"></i><span>' . __('messages.actions') . '</span><i class="bi bi-chevron-down sale-action-chevron"></i>
                     </button>
-                    <ul class="dropdown-menu">
+                    <ul class="dropdown-menu dropdown-menu-end sale-action-menu">
                         <li><a class="dropdown-item" href="' . route('sales.show', $data->id) . '">
-                            <i class="bi bi-eye"></i> ' . __('messages.show') . '</a></li>
+                            <i class="bi bi-eye"></i><span>' . __('messages.show') . '</span></a></li>
                         <li><a class="dropdown-item" href="' . route('sales.edit', $data->id) . '">
-                            <i class="bi bi-pencil"></i> ' . __('messages.edit') . '</a></li>
+                            <i class="bi bi-pencil"></i><span>' . __('messages.edit') . '</span></a></li>
                         <li><a class="dropdown-item" href="' . route('sales.payments', $data->id) . '">
-                            <i class="bi bi-file-earmark-plus"></i> ' . __('messages.add_payments') . '</a></li>
+                            <i class="bi bi-credit-card"></i><span>' . __('messages.add_payments') . '</span></a></li>
                         <li><a class="dropdown-item list-payment-sale" data-id="' . $data->id . '">
-                            <i class="bi bi-list-columns"></i> ' . __('messages.list_payment') . '</a></li>
+                            <i class="bi bi-clock-history"></i><span>' . __('messages.list_payment') . '</span></a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li><button class="dropdown-item text-danger delete-sale" data-id="' . $data->id . '">
-                            <i class="bi bi-trash"></i> ' . __('messages.delete') . '</button></li>
+                            <i class="bi bi-trash3"></i><span>' . __('messages.delete') . '</span></button></li>
                     </ul>
                 </div>';
             })
@@ -87,24 +87,34 @@ class SalesController extends Controller
             ['label' => __('messages.add'), 'url' => '', 'active' => true]
         ];
         $products = Products::select('id', 'name', 'code', 'stock_quantity', 'selling_price')->get();
-        return view('admin.sales.create', compact('pageTitle', 'breadcrumbs', 'products'));
+        $customers = \App\Models\Companies::where('group_id', 4)->orderBy('name')->get(['id', 'name']);
+        $billers = \App\Models\Companies::where('group_id', 2)->orderBy('name')->get(['id', 'name']);
+        return view('admin.sales.create', compact('pageTitle', 'breadcrumbs', 'products', 'customers', 'billers'));
     }
 
     public function store(Request $request)
     {
-        $this->persistSale($request);
-        return response()->json(['message' => __('messages.sale_created_successfully'), 'redirect' => route('sales.index')]);
+        $sale = $this->persistSale($request);
+        $message = __('messages.sale_created_with_status', [
+            'reference' => $sale->reference,
+            'status' => __('messages.' . $sale->status),
+        ]);
+        session()->flash('success', $message);
+        session()->flash('activity_logged', true);
+
+        return response()->json([
+            'message' => $message,
+            'reference' => $sale->reference,
+            'status' => $sale->status,
+            'redirect' => route('sales.index'),
+            'activity_logged' => true,
+        ]);
     }
 
     public function show($id)
     {
-        $sale = Sale::with('items.product')->findOrFail($id);
-
-
-        $items = SaleItem::with('product')
-            ->where('sale_id', $id)
-            ->get();
-        // die($sale);
+        $sale = Sale::with(['items.product', 'customer', 'biller', 'payments', 'user'])->findOrFail($id);
+        $items = $sale->items;
         return view('admin.sales.show', compact('sale', 'items'));
     }
 
@@ -122,12 +132,12 @@ class SalesController extends Controller
     public function update(Request $request, $id)
     {
         $this->persistSale($request, $id);
-        return response()->json(['message' => __('messages.sale_updated_successfully'), 'redirect' => route('sales.index')]);
+        return response()->json(['message' => __('messages.sale_updated_successfully'), 'redirect' => route('sales.index'), 'activity_logged' => true]);
     }
     public function destroy($id)
     {
         DB::transaction(fn () => $this->deleteSale($id), 3);
-        return response()->json(['message' => __('messages.sale_deleted_successfully')]);
+        return response()->json(['message' => __('messages.sale_deleted_successfully'), 'activity_logged' => true]);
     }
 
     public function bulkDelete(Request $request)
@@ -140,7 +150,7 @@ class SalesController extends Controller
                 $this->deleteSale($id);
             }
         }, 3);
-        return response()->json(['message' => __('messages.selected_sales_deleted_successfully')]);
+        return response()->json(['message' => __('messages.selected_sales_deleted_successfully'), 'activity_logged' => true]);
     }
 
 
@@ -214,7 +224,7 @@ class SalesController extends Controller
             }
             throw $e;
         }
-        return redirect()->route('sales.index')->with('success', 'Payment saved successfully');
+        return redirect()->route('sales.index')->with('success', 'Payment saved successfully')->with('activity_logged', true);
     }
 
 
@@ -305,7 +315,10 @@ class SalesController extends Controller
     private function persistSale(Request $request, $id = null): Sale
     {
         $data = $request->validate([
-            'customer_id' => 'nullable|exists:companies,id',
+            'customer_id' => ['nullable', \Illuminate\Validation\Rule::exists('companies', 'id')->where('group_id', 4)],
+            'biller_id' => ['nullable', \Illuminate\Validation\Rule::exists('companies', 'id')->where('group_id', 2)],
+            'payment_amount' => 'nullable|numeric|min:0|max:99999999.99',
+            'payment_method' => 'nullable|in:cash,qr',
             'status' => 'required|in:pending,completed,cancelled',
             'date' => 'required|date',
             'items' => 'required|array|min:1',
@@ -328,7 +341,20 @@ class SalesController extends Controller
             if ($total > 99999999.99) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['items' => 'Sale total is too large']);
             }
+            $newPayment = round((float) ($data['payment_amount'] ?? 0), 2);
+            if ($newPayment > 0 && empty($data['payment_method'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment_method' => 'Select a payment method']);
+            }
+            if ($newPayment > $total) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment_amount' => 'Payment cannot exceed the sale total']);
+            }
+            if ($newPayment > 0 && $data['status'] === 'cancelled') {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment_amount' => 'Cancelled sales cannot receive a payment']);
+            }
             $paid = $sale->exists ? $sale->payments()->where('status', 'completed')->sum('amount') : 0;
+            if ($newPayment > max(0, round($total - $paid, 2))) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment_amount' => 'Payment cannot exceed the remaining balance']);
+            }
             if ($paid > $total || ($paid > 0 && $data['status'] === 'cancelled')) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['total_amount' => 'Refund payments before reducing or cancelling a paid sale']);
             }
@@ -336,10 +362,20 @@ class SalesController extends Controller
                 'reference' => $sale->reference ?? Sale::generateReference(),
                 'user_id' => $sale->user_id ?? auth()->id(),
                 'customer_id' => $data['customer_id'] ?? $sale->customer_id,
+                'biller_id' => $data['biller_id'] ?? $sale->biller_id,
                 'date' => $data['date'], 'status' => $data['status'],
                 'subtotal' => $total, 'total_amount' => $total,
-                'payment_status' => $paid >= $total ? 'completed' : ($paid > 0 ? 'partial' : 'pending'),
+                'payment_status' => ($paid + $newPayment) >= $total ? 'completed' : (($paid + $newPayment) > 0 ? 'partial' : 'pending'),
             ])->save();
+            if ($newPayment > 0) {
+                $sale->payments()->create([
+                    'amount' => $newPayment,
+                    'method' => $data['payment_method'],
+                    'paid_at' => now(),
+                    'status' => 'completed',
+                    'created_by' => auth()->id(),
+                ]);
+            }
             $sale->items()->delete();
             foreach ($data['items'] as $item) {
                 $product = $products[$item['product_id']];

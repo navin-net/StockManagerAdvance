@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Companies;
 use App\Models\Products;
 use App\Models\Purchase;
@@ -15,6 +16,52 @@ use Illuminate\Support\Facades\DB;
 
 class ReportsController extends Controller
 {
+    public function activityReport(Request $request)
+    {
+        $filters = $request->validate([
+            'type' => ['nullable', 'in:sale,user,product,purchase,payment,customer,biller,supplier,company,category,subcategory,brand,unit,warehouse,quality,register'],
+            'action' => ['nullable', 'in:created,updated,deleted,payment,opened,closed,login,logout'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $query = ActivityLog::query()
+            ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('subject_type', $type))
+            ->when($filters['action'] ?? null, fn ($q, $action) => $q->where('action', $action))
+            ->when($filters['from'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+            ->when($filters['to'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '<=', $date))
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where(function ($nested) use ($search) {
+                $nested->where('actor_name', 'like', '%' . $search . '%')
+                    ->orWhere('subject_name', 'like', '%' . $search . '%');
+            }));
+
+        $summary = [
+            'total' => (clone $query)->count(),
+            'created' => (clone $query)->where('action', 'created')->count(),
+            'updated' => (clone $query)->where('action', 'updated')->count(),
+            'deleted' => (clone $query)->where('action', 'deleted')->count(),
+        ];
+        $activities = (clone $query)->orderByDesc('created_at')->paginate(25)->withQueryString();
+
+        return view('admin.reports.activity', compact('activities', 'summary', 'filters'));
+    }
+
+    public function stockAlerts()
+    {
+        $products = Products::with('category')
+            ->where('stock_quantity', '<=', 5)
+            ->orderBy('stock_quantity')
+            ->orderBy('name')
+            ->get(['id', 'name', 'code', 'stock_quantity', 'category_id']);
+
+        return view('admin.reports.stock-alerts', [
+            'products' => $products,
+            'outOfStockCount' => $products->where('stock_quantity', '<=', 0)->count(),
+            'lowStockCount' => $products->where('stock_quantity', '>', 0)->count(),
+        ]);
+    }
+
     public function productSalesReport(Request $request)
     {
         $filters = $request->validate([

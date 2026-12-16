@@ -1,244 +1,106 @@
 @extends('admin.layouts.master')
 
-@section('title', 'Product Sales Report')
+@section('title', __('messages.product_sales_report'))
+
+@php
+    $periodLabel = match ($period) {
+        'monthly' => $selectedDate->format('F Y'),
+        'yearly' => $selectedDate->format('Y'),
+        default => $selectedDate->format('d M Y'),
+    };
+    $revenueTotal = max((float) $summary['revenue'], 0.01);
+@endphp
+
+@push('styles')
+<style>
+    .psr{--psr-line:var(--border-color);--psr-muted:var(--text-muted);color:var(--text-color)}
+    .psr-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1.2rem}
+    .psr-title{display:flex;align-items:center;gap:.8rem}.psr-mark{width:46px;height:46px;display:grid;place-items:center;border-radius:13px;background:var(--brand-soft);color:var(--brand-text);font-size:1.25rem}
+    .psr h1{font-size:1.5rem;font-weight:800;letter-spacing:-.035em;margin:0 0 .25rem}.psr-head p{margin:0;color:var(--psr-muted);font-size:.85rem}.psr .breadcrumb{font-size:.76rem;margin:.55rem 0 0}.psr .breadcrumb a{color:var(--psr-muted);text-decoration:none}.psr .breadcrumb a:hover{color:var(--brand-text)}
+    .psr-filter{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;padding:.7rem;background:var(--card-bg);border:1px solid var(--psr-line);border-radius:12px}
+    .psr-period{display:flex;gap:.2rem;padding:.2rem;background:var(--bg-color);border:1px solid var(--psr-line);border-radius:9px}.psr-period input{position:absolute;opacity:0;pointer-events:none}.psr-period label{margin:0;padding:.42rem .72rem;border-radius:7px;color:var(--psr-muted);font-size:.75rem;font-weight:700;cursor:pointer}.psr-period input:checked+label{background:var(--card-bg);color:var(--brand-text);box-shadow:0 1px 3px rgba(20,35,60,.12)}.psr-period input:focus-visible+label{outline:2px solid var(--brand);outline-offset:2px}
+    .psr-filter .form-control{width:auto;min-width:145px;min-height:38px;border-color:var(--psr-line);background:var(--bg-color);color:var(--text-color);font-size:.8rem}.psr-filter .form-control:focus{border-color:var(--brand);box-shadow:0 0 0 .18rem rgba(var(--brand-rgb),.15)}.psr-apply{min-height:38px;padding:.45rem .9rem;border:0;border-radius:9px;background:var(--brand);color:#fff;font-size:.8rem;font-weight:700}
+    .psr-period-note{display:flex;justify-content:space-between;align-items:center;gap:.8rem;margin:.8rem 0 1rem;color:var(--psr-muted);font-size:.82rem}.psr-period-note strong{color:var(--text-color)}
+    .psr-kpis{display:grid;grid-template-columns:1.25fr repeat(3,1fr);gap:.85rem;margin-bottom:1rem}.psr-kpi{position:relative;overflow:hidden;padding:1rem 1.1rem;background:var(--card-bg);border:1px solid var(--psr-line);border-radius:13px;min-height:112px}.psr-kpi-main{background:linear-gradient(135deg,var(--brand),var(--brand-text));border-color:transparent;color:#fff}.psr-kpi-main .psr-kpi-label,.psr-kpi-main .psr-kpi-foot{color:rgba(255,255,255,.78)}.psr-kpi-label{display:block;color:var(--psr-muted);font-size:.75rem;font-weight:650}.psr-kpi-value{display:block;margin:.55rem 0 .2rem;font-size:1.55rem;line-height:1.15;font-weight:800;letter-spacing:-.025em;font-variant-numeric:tabular-nums}.psr-kpi-main .psr-kpi-value{font-size:1.8rem}.psr-kpi-foot{color:var(--psr-muted);font-size:.72rem}
+    .psr-panel{background:var(--card-bg);border:1px solid var(--psr-line);border-radius:14px;overflow:hidden;box-shadow:0 3px 14px rgba(20,35,60,.035)}.psr-panel-head{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:1rem 1.1rem;border-bottom:1px solid var(--psr-line)}.psr-panel-head h2{font-size:.98rem;font-weight:750;margin:0}.psr-search{position:relative;width:min(100%,260px)}.psr-search i{position:absolute;left:.72rem;top:50%;transform:translateY(-50%);color:var(--psr-muted)}.psr-search input{width:100%;height:36px;padding:.4rem .7rem .4rem 2rem;border:1px solid var(--psr-line);border-radius:8px;background:var(--bg-color);color:var(--text-color);font-size:.78rem}.psr-search input:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 .15rem rgba(var(--brand-rgb),.12)}
+    .psr-table{width:100%;border-collapse:collapse}.psr-table th{padding:.7rem .85rem;background:var(--bg-color);border-bottom:1px solid var(--psr-line);color:var(--psr-muted);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.045em;white-space:nowrap}.psr-table td{padding:.72rem .85rem;border-bottom:1px solid var(--psr-line);font-size:.82rem;vertical-align:middle}.psr-table tbody tr:hover{background:var(--hover-bg)}.psr-table tbody tr:last-child td{border-bottom:0}.psr-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.psr-rank{width:28px;height:28px;display:inline-grid;place-items:center;border-radius:8px;background:var(--bg-color);color:var(--psr-muted);font-size:.72rem;font-weight:750}.psr-rank.top{background:rgba(245,158,11,.15);color:#a66900}.psr-product{font-weight:700}.psr-code{margin-top:.15rem;color:var(--psr-muted);font-size:.7rem}.psr-revenue{min-width:155px}.psr-revenue strong{display:block;text-align:right;font-variant-numeric:tabular-nums}.psr-track{height:5px;margin-top:.4rem;overflow:hidden;border-radius:99px;background:var(--bg-color)}.psr-track span{display:block;height:100%;border-radius:inherit;background:var(--brand)}.psr-total{background:var(--bg-color);font-weight:800}.psr-empty{padding:3rem 1rem!important;text-align:center;color:var(--psr-muted)}.psr-empty i{display:block;font-size:1.7rem;margin-bottom:.4rem;opacity:.6}.psr-last{color:var(--psr-muted);font-size:.75rem;white-space:nowrap}
+    @media(max-width:950px){.psr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.psr-kpi-main{grid-column:span 2}}
+    @media(max-width:650px){.psr-head{align-items:flex-start;flex-direction:column}.psr-filter{width:100%}.psr-period{width:100%;justify-content:space-between}.psr-period label{flex:1;text-align:center;padding:.42rem .3rem}.psr-filter .form-control{flex:1;min-width:0}.psr-apply{flex:none}.psr-kpis{gap:.6rem}.psr-kpi{padding:.85rem;min-height:102px}.psr-kpi-value{font-size:1.25rem}.psr-kpi-main .psr-kpi-value{font-size:1.5rem}.psr-panel-head{align-items:flex-start;flex-direction:column}.psr-search{width:100%}.psr-table th,.psr-table td{padding:.6rem .5rem}.psr-hide-sm{display:none}}
+</style>
+@endpush
 
 @section('content')
-    <div class="psr container-fluid py-4">
-        <style>
-            .psr{
-                color: var(--text-color);
-            }
-            .psr .psr-eyebrow-free h1{ font-weight:700; letter-spacing:-0.01em; margin-bottom:.15rem; color:var(--text-color); }
-            .psr .breadcrumb{ margin-bottom:0; }
-            .psr .breadcrumb a{ color:var(--text-muted); text-decoration:none; }
-            .psr .breadcrumb a:hover{ color:var(--primary-color); text-decoration:underline; }
-
-            /* Period switch */
-            .psr-filterbar{
-                background:var(--card-bg); border:1px solid var(--border-color); border-radius:8px;
-                padding:.6rem .75rem; transition: background-color var(--transition-speed), border-color var(--transition-speed);
-            }
-            .psr-tabs{ display:inline-flex; background:var(--hover-bg); border-radius:999px; padding:3px; gap:2px; }
-            .psr-tabs input{ display:none; }
-            .psr-tabs label{
-                font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.4px;
-                color:var(--text-muted); padding:.4rem .85rem; border-radius:999px; cursor:pointer; margin:0;
-                transition:background .15s ease, color .15s ease;
-            }
-            .psr-tabs input:checked + label{ background:var(--primary-color); color:#fff; }
-            .psr-filterbar .form-control{
-                background:var(--bg-color); color:var(--text-color); border:1px solid var(--editor-border, var(--border-color));
-            }
-            .psr-filterbar .form-control:focus{
-                border-color:var(--primary-color); box-shadow:0 0 0 3px rgba(14,165,233,.15); outline:none;
-            }
-            .psr-view-btn{
-                background:var(--primary-color); color:#fff; border:none; border-radius:6px;
-                font-size:.8125rem; font-weight:600; padding:.45rem 1rem;
-                transition: opacity .2s, transform .15s;
-            }
-            .psr-view-btn:hover{ opacity:.88; transform:translateY(-1px); color:#fff; }
-
-            .psr-period-line{ color:var(--text-muted); font-size:.9rem; }
-
-            /* Hero + supporting stats */
-            .psr-summary{
-                background:var(--card-bg); border:1px solid var(--border-color); border-radius:8px;
-                display:flex; flex-wrap:wrap; align-items:stretch; overflow:hidden;
-                box-shadow:0 4px 6px rgba(0,0,0,.1);
-                transition: background-color var(--transition-speed), border-color var(--transition-speed);
-            }
-            .psr-hero{
-                padding:1.5rem 1.75rem; flex:1 1 260px; border-right:1px solid var(--border-color);
-                background:var(--hover-bg);
-            }
-            .psr-hero .label{ color:var(--text-muted); font-size:.85rem; margin-bottom:.35rem; }
-            .psr-hero .value{
-                font-size:2.35rem; font-weight:700; color:var(--primary-color); line-height:1;
-                font-variant-numeric:tabular-nums;
-            }
-            .psr-stats{ display:flex; flex:2 1 360px; }
-            .psr-stat{ flex:1; padding:1.5rem 1.75rem; border-right:1px solid var(--border-color); }
-            .psr-stat:last-child{ border-right:none; }
-            .psr-stat .label{ color:var(--text-muted); font-size:.85rem; margin-bottom:.35rem; }
-            .psr-stat .value{ font-size:1.5rem; font-weight:700; font-variant-numeric:tabular-nums; color:var(--text-color); }
-
-            /* Table */
-            .psr-table-card{
-                background:var(--card-bg); border:1px solid var(--border-color); border-radius:8px;
-                overflow:hidden; margin-top:1.25rem; box-shadow:0 4px 6px rgba(0,0,0,.1);
-                transition: background-color var(--transition-speed), border-color var(--transition-speed);
-            }
-            .psr-table-head{ padding:1rem 1.25rem; border-bottom:1px solid var(--border-color); }
-            .psr-table-head h2{ font-size:1.05rem; font-weight:700; margin:0; color:var(--text-color); }
-            .psr table{ margin-bottom:0; color:var(--text-color); }
-            .psr thead th{
-                background:var(--hover-bg); color:var(--text-muted); font-size:.75rem; font-weight:700;
-                text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--border-color);
-                padding:.65rem 1.25rem;
-            }
-            .psr tbody td{ padding:.7rem 1.25rem; border-bottom:1px solid var(--border-color); vertical-align:middle; }
-            .psr tbody tr:last-child td{ border-bottom:none; }
-            .psr tbody tr{ transition: background-color .12s ease; }
-            .psr tbody tr:hover{ background:var(--hover-bg); }
-            .psr .rank{
-                width:1.75rem; height:1.75rem; border-radius:50%; display:inline-flex; align-items:center;
-                justify-content:center; font-size:.8rem; font-weight:700; color:var(--text-muted); background:var(--hover-bg);
-            }
-            .psr .rank.top{ background:rgba(245,158,11,.16); color:var(--gold); }
-            .psr .product-name{ font-weight:600; color:var(--text-color); }
-            .psr .product-code{ font-size:.8rem; color:var(--text-muted); font-family:"Courier New", monospace; }
-            .psr .num{ font-variant-numeric:tabular-nums; text-align:right; }
-            .psr .revenue-cell{ min-width:190px; }
-            .psr .revenue-amount{ font-weight:700; font-variant-numeric:tabular-nums; color:var(--text-color); }
-            .psr .share-track{ background:var(--hover-bg); border-radius:3px; height:5px; margin-top:.35rem; overflow:hidden; }
-            .psr .share-fill{ background:var(--primary-color); height:100%; border-radius:3px; }
-            .psr tfoot td{
-                padding:.8rem 1.25rem; border-top:2px solid var(--text-color); font-weight:700;
-                font-variant-numeric:tabular-nums; color:var(--text-color);
-            }
-            .psr .empty-state{ padding:3rem 1.25rem; text-align:center; color:var(--text-muted); }
-            .psr .psr-slate{ color:var(--text-muted); font-size:.875rem; }
-        </style>
-
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-            <div class="psr-eyebrow-free">
-                <h1 class="h2">Product Sales Report</h1>
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('messages.dashboard') }}</a></li>
-                        <li class="breadcrumb-item"><a href="{{ route('reports') }}">{{ __('messages.reports') }}</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">Product Sales</li>
-                    </ol>
-                </nav>
-            </div>
-
-            <form method="GET" action="{{ route('reports.product-sales') }}" class="psr-filterbar">
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <div class="psr-tabs">
-                        <input type="radio" id="period-newest" name="period" value="newest" @checked($period === 'newest') onchange="this.form.submit()">
-                        <label for="period-newest">Newest</label>
-                        <input type="radio" id="period-daily" name="period" value="daily" @checked($period === 'daily') onchange="this.form.submit()">
-                        <label for="period-daily">Daily</label>
-                        <input type="radio" id="period-monthly" name="period" value="monthly" @checked($period === 'monthly') onchange="this.form.submit()">
-                        <label for="period-monthly">Monthly</label>
-                        <input type="radio" id="period-yearly" name="period" value="yearly" @checked($period === 'yearly') onchange="this.form.submit()">
-                        <label for="period-yearly">Yearly</label>
-                    </div>
-
-                    @if ($period === 'daily')
-                        <input type="date" name="date" class="form-control form-control-sm" style="width:9.5rem" value="{{ $selectedDate->format('Y-m-d') }}">
-                    @elseif ($period === 'monthly')
-                        <input type="month" name="month" class="form-control form-control-sm" style="width:9.5rem" value="{{ $selectedDate->format('Y-m') }}">
-                    @elseif ($period === 'yearly')
-                        <input type="number" name="year" min="2000" max="2100" class="form-control form-control-sm" style="width:6.5rem" value="{{ $selectedDate->format('Y') }}">
-                    @endif
-
-                    <button type="submit" class="psr-view-btn">View report</button>
-                </div>
-            </form>
+<div class="container-fluid psr">
+    <header class="psr-head">
+        <div>
+            <div class="psr-title"><span class="psr-mark"><i class="bi bi-bar-chart-line"></i></span><div><h1>{{ __('messages.product_sales_report') }}</h1><p>{{ __('messages.product_sales_subtitle') }}</p></div></div>
+            <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('messages.dashboard') }}</a></li><li class="breadcrumb-item"><a href="{{ route('reports') }}">{{ __('messages.reports') }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ __('messages.product_sales_report') }}</li></ol></nav>
         </div>
+    </header>
 
-        @php
-            $periodLabel = match ($period) {
-                'newest' => 'recent activity',
-                'monthly' => $selectedDate->format('F Y'),
-                'yearly' => $selectedDate->format('Y'),
-                default => $selectedDate->format('F j, Y'),
-            };
-            $revenueTotal = max($summary['revenue'], 0.01);
-        @endphp
-
-        <p class="psr-period-line mb-3">
-            @if ($period === 'newest')
-                Showing the <strong style="color:var(--text-color)">most recent</strong> product sales
-            @else
-                Showing product sales for <strong style="color:var(--text-color)">{{ $periodLabel }}</strong>
-            @endif
-        </p>
-
-        <div class="psr-summary mb-1">
-            <div class="psr-hero">
-                <div class="label">Sales revenue</div>
-                <div class="value">${{ number_format($summary['revenue'], 2) }}</div>
-            </div>
-            <div class="psr-stats">
-                <div class="psr-stat">
-                    <div class="label">Products sold</div>
-                    <div class="value">{{ number_format($summary['products']) }}</div>
-                </div>
-                <div class="psr-stat">
-                    <div class="label">Units sold</div>
-                    <div class="value">{{ number_format($summary['units']) }}</div>
-                </div>
-                <div class="psr-stat">
-                    <div class="label">Orders</div>
-                    <div class="value">{{ number_format($summary['orders']) }}</div>
-                </div>
-            </div>
+    <form method="GET" action="{{ route('reports.product-sales') }}" class="psr-filter mb-3">
+        <div class="psr-period" role="group" aria-label="{{ __('messages.report_period') }}">
+            <input type="radio" id="period-daily" name="period" value="daily" @checked($period === 'daily') onchange="this.form.submit()"><label for="period-daily">{{ __('messages.daily') }}</label>
+            <input type="radio" id="period-monthly" name="period" value="monthly" @checked($period === 'monthly') onchange="this.form.submit()"><label for="period-monthly">{{ __('messages.monthly') }}</label>
+            <input type="radio" id="period-yearly" name="period" value="yearly" @checked($period === 'yearly') onchange="this.form.submit()"><label for="period-yearly">{{ __('messages.yearly') }}</label>
         </div>
+        @if ($period === 'daily')
+            <input type="date" name="date" class="form-control" value="{{ $selectedDate->format('Y-m-d') }}" aria-label="{{ __('messages.date') }}">
+        @elseif ($period === 'monthly')
+            <input type="month" name="month" class="form-control" value="{{ $selectedDate->format('Y-m') }}" aria-label="{{ __('messages.month') }}">
+        @else
+            <input type="number" name="year" min="2000" max="2100" class="form-control" value="{{ $selectedDate->format('Y') }}" aria-label="{{ __('messages.year') }}">
+        @endif
+        <button type="submit" class="psr-apply"><i class="bi bi-funnel me-1"></i>{{ __('messages.view_report') }}</button>
+    </form>
 
-        <div class="psr-table-card">
-            <div class="psr-table-head">
-                <h2>Sales by product</h2>
-            </div>
-            <div class="table-responsive">
-                <table class="table align-middle dt-static-table">
-                    <thead>
-                    <tr>
-                        <th style="width:3rem">Rank</th>
-                        <th>Product</th>
-                        @if ($period === 'newest')
-                            <th>Last sold</th>
-                        @endif
-                        <th class="text-end">Units</th>
-                        <th class="text-end">Orders</th>
-                        <th class="revenue-cell text-end">Revenue</th>
+    <div class="psr-period-note"><span>{{ __('messages.showing_product_sales_for') }} <strong>{{ $periodLabel }}</strong></span><span>{{ number_format($products->count()) }} {{ __('messages.products_sold') }}</span></div>
+
+    <section class="psr-kpis" aria-label="{{ __('messages.report_summary') }}">
+        <article class="psr-kpi psr-kpi-main"><span class="psr-kpi-label">{{ __('messages.sales_revenue') }}</span><strong class="psr-kpi-value">${{ number_format($summary['revenue'], 2) }}</strong><span class="psr-kpi-foot">{{ __('messages.for_selected_period') }}</span></article>
+        <article class="psr-kpi"><span class="psr-kpi-label">{{ __('messages.products_sold') }}</span><strong class="psr-kpi-value">{{ number_format($summary['products']) }}</strong><span class="psr-kpi-foot">{{ __('messages.unique_products') }}</span></article>
+        <article class="psr-kpi"><span class="psr-kpi-label">{{ __('messages.units_sold') }}</span><strong class="psr-kpi-value">{{ number_format($summary['units']) }}</strong><span class="psr-kpi-foot">{{ __('messages.units_in_completed_sales') }}</span></article>
+        <article class="psr-kpi"><span class="psr-kpi-label">{{ __('messages.orders') }}</span><strong class="psr-kpi-value">{{ number_format($summary['orders']) }}</strong><span class="psr-kpi-foot">{{ __('messages.completed_orders') }}</span></article>
+    </section>
+
+    <section class="psr-panel">
+        <div class="psr-panel-head"><h2>{{ __('messages.sales_by_product') }}</h2><label class="psr-search"><i class="bi bi-search"></i><input type="search" id="productSearch" placeholder="{{ __('messages.search_products') }}" aria-label="{{ __('messages.search_products') }}"></label></div>
+        <div class="table-responsive">
+            <table class="psr-table">
+                <thead><tr><th>{{ __('messages.rank') }}</th><th>{{ __('messages.product') }}</th><th class="text-end">{{ __('messages.units_sold') }}</th><th class="text-end psr-hide-sm">{{ __('messages.orders') }}</th><th class="text-end">{{ __('messages.revenue') }}</th></tr></thead>
+                <tbody id="productSalesRows">
+                @forelse ($products as $product)
+                    @php($share = min(100, ((float) $product->revenue / $revenueTotal) * 100))
+                    <tr data-product-search="{{ mb_strtolower($product->name.' '.$product->code) }}">
+                        <td><span class="psr-rank {{ $loop->iteration <= 3 ? 'top' : '' }}">{{ $loop->iteration }}</span></td>
+                        <td><div class="psr-product">{{ $product->name }}</div>@if($product->code)<div class="psr-code">{{ $product->code }}</div>@endif</td>
+                        <td class="psr-num">{{ number_format($product->units_sold) }}</td>
+                        <td class="psr-num psr-hide-sm">{{ number_format($product->order_count) }}</td>
+                        <td class="psr-revenue"><strong>${{ number_format($product->revenue, 2) }}</strong><div class="psr-track"><span style="width:{{ $share }}%"></span></div></td>
                     </tr>
-                    </thead>
-                    <tbody>
-                    @forelse ($products as $product)
-                        @php $share = min(100, ($product->revenue / $revenueTotal) * 100); @endphp
-                        <tr>
-                            <td><span class="rank @if($loop->iteration <= 3) top @endif">{{ $loop->iteration }}</span></td>
-                            <td>
-                                <div class="product-name">{{ $product->name }}</div>
-                                @if ($product->code)
-                                    <div class="product-code">{{ $product->code }}</div>
-                                @endif
-                            </td>
-                            @if ($period === 'newest')
-                                <td class="psr-slate">{{ optional($product->last_sold_at)->diffForHumans() ?? '—' }}</td>
-                            @endif
-                            <td class="num">{{ number_format($product->units_sold) }}</td>
-                            <td class="num">{{ number_format($product->order_count) }}</td>
-                            <td class="revenue-cell">
-                                <div class="d-flex justify-content-end revenue-amount">${{ number_format($product->revenue, 2) }}</div>
-                                <div class="share-track"><div class="share-fill" style="width: {{ $share }}%"></div></div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ $period === 'newest' ? 6 : 5 }}">
-                                <div class="empty-state">
-                                    No sales recorded for {{ $periodLabel }}. Try a different date range above.
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
-                    </tbody>
-                    @if ($products->isNotEmpty())
-                        <tfoot>
-                        <tr>
-                            <td colspan="{{ $period === 'newest' ? 3 : 2 }}">Total</td>
-                            <td class="num">{{ number_format($summary['units']) }}</td>
-                            <td class="num">{{ number_format($summary['orders']) }}</td>
-                            <td class="num">${{ number_format($summary['revenue'], 2) }}</td>
-                        </tr>
-                        </tfoot>
-                    @endif
-                </table>
-            </div>
+                @empty
+                    <tr><td colspan="5" class="psr-empty"><i class="bi bi-bar-chart"></i>{{ __('messages.no_product_sales_for_period') }} <strong>{{ $periodLabel }}</strong></td></tr>
+                @endforelse
+                </tbody>
+                @if ($products->isNotEmpty())
+                    <tfoot><tr class="psr-total"><td colspan="2">{{ __('messages.total') }}</td><td class="psr-num">{{ number_format($summary['units']) }}</td><td class="psr-num psr-hide-sm">{{ number_format($summary['orders']) }}</td><td class="psr-num">${{ number_format($summary['revenue'], 2) }}</td></tr></tfoot>
+                @endif
+            </table>
+            <div class="psr-empty d-none" id="productSearchEmpty">{{ __('messages.no_matching_records') }}</div>
         </div>
-    </div>
+    </section>
+</div>
 @endsection
+
+@push('scripts')
+<script>
+    const productSearch = document.getElementById('productSearch');
+    if (productSearch) productSearch.addEventListener('input', () => {
+        const query = productSearch.value.trim().toLocaleLowerCase();
+        const rows = [...document.querySelectorAll('#productSalesRows [data-product-search]')];
+        let visible = 0;
+        rows.forEach(row => { row.hidden = !row.dataset.productSearch.includes(query); if (!row.hidden) visible++; });
+        document.getElementById('productSearchEmpty').classList.toggle('d-none', visible > 0 || !query);
+    });
+</script>
+@endpush

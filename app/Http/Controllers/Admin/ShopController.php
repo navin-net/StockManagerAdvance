@@ -26,7 +26,7 @@ class ShopController extends Controller
 
     public function update(Request $request)
     {
-        $shop = Shop::orderBy('id', 'asc')->firstOrFail();
+        $shop = Shop::orderBy('id', 'asc')->first() ?? new Shop();
 
         $validated = $request->validate([
             'name_shop'      => 'required|string|max:255',
@@ -57,7 +57,8 @@ class ShopController extends Controller
             $data['logo_shop'] = $newLogo;
         }
 
-        $shop->update($data);
+        $shop->fill($data);
+        $shop->save();
 
         return back()->with(
             'success',

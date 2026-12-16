@@ -44,8 +44,9 @@ class BaseController extends Controller
 
     public function getAlerts()
     {
-        return Products::where('stock_quantity', '<', 0)
-            ->orWhere('stock_quantity', 0)
+        return Products::where('stock_quantity', '<=', 5)
+            ->orderBy('stock_quantity')
+            ->orderBy('name')
             ->get(['id', 'name', 'code', 'stock_quantity']);
     }
 
