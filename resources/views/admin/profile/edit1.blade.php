@@ -170,7 +170,10 @@
         /* modals */
         .pf-modal { border-radius: 14px; border: 1px solid var(--border-color); background: var(--card-bg); }
         .pf-modal .modal-header { border-bottom: 1px solid var(--border-color); }
-        .pf-viewer { background: #000; border-radius: 14px; overflow: hidden; }
+        .pf-viewer { background: transparent !important; border: 0 !important; border-radius: 0; box-shadow: none !important; overflow: visible; }
+        .pf-viewer .modal-header, .pf-viewer .modal-body { background: transparent !important; }
+        .pf-viewer .modal-header { position: absolute; inset: 0 0 auto auto; z-index: 2; width: auto; }
+        .pf-viewer img { display: block; max-width: 100%; max-height: 85vh; margin: 0 auto; object-fit: contain; }
 
         @media (prefers-reduced-motion: reduce) {
             .pf-strength i, .pf-drop { transition: none; }
@@ -597,7 +600,6 @@
             <div class="modal-content pf-viewer border-0">
                 <div class="modal-header border-0 py-2">
                     <h5 class="modal-title visually-hidden" id="avatarViewLabel">{{ __('messages.avatar') }}</h5>
-                    <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body text-center p-0">
                     <img src="{{ $avatarUrl }}" class="img-fluid" alt="{{ $user->first_name }}">
