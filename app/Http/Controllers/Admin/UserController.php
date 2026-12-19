@@ -26,8 +26,16 @@ class UserController extends Controller
             return DataTables::of($data)
                 ->addColumn('action', function ($row) {
                     return '
-                        <button class="btn btn-primary btn-sm editUser" data-id="' . $row->id . '">' . __('messages.edit') . '</button>
-                        <button class="btn btn-danger btn-sm deleteUser" data-id="' . $row->id . '">' . __('messages.delete') . '</button>
+                        <div class="dropdown">
+                            <button class="btn btn-sm row-action-toggle" type="button" id="userActions' . $row->id . '" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . __('messages.actions') . '" title="' . __('messages.actions') . '">
+                                <i class="bi bi-three-dots"></i>
+                            </button>
+                            <ul class="dropdown-menu row-action-menu" aria-labelledby="userActions' . $row->id . '">
+                                <li><button type="button" class="dropdown-item editUser" data-id="' . $row->id . '"><i class="bi bi-pencil-square me-2"></i>' . __('messages.edit') . '</button></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><button type="button" class="dropdown-item text-danger deleteUser" data-id="' . $row->id . '"><i class="bi bi-trash me-2"></i>' . __('messages.delete') . '</button></li>
+                            </ul>
+                        </div>
                     ';
                 })
                 ->filterColumn('group_name', function($query,$keyword){
@@ -96,7 +104,7 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|max:255',
             'email' => 'required|email|unique:users,email,' . $id,
-            'password' => 'nullable|string|min:8',
+            'password' => 'nullable|string|min:8|confirmed',
             'status' => 'sometimes|in:active,inactive,1,0',
             'group_id' => 'required|exists:groups,id',
         ]);

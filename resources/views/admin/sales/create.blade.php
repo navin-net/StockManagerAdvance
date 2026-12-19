@@ -88,6 +88,13 @@
         .pl-field { margin-bottom: 1rem; }
         .pl-field .form-label { font-weight: 600; font-size: .84rem; }
 
+        .pl-actionbar { position: sticky; bottom: .75rem; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding: .9rem 1rem; border: 1px solid var(--border-color); border-radius: 14px; background: var(--card-bg); box-shadow: 0 10px 30px rgba(0,0,0,.16); }
+        .pl-action-hint { color: var(--text-muted); font-size: .82rem; }
+        .pl-action-total { margin-left: auto; text-align: right; }
+        .pl-action-total span { display:block; color:var(--text-muted); font-size:.72rem; }
+        .pl-action-total strong { font-size:1.15rem; font-variant-numeric:tabular-nums; }
+        @media (max-width:575.98px) { .pl-actionbar { position:static; flex-wrap:wrap; } .pl-action-hint { flex-basis:100%; } .pl-action-total { margin-left:0; text-align:left; flex:1; } }
+
         .pl-badge { display: inline-flex; align-items: center; padding: .12rem .5rem; border-radius: 999px; background: rgba(34, 197, 94, .14); color: #1E9A52; font-size: .7rem; font-weight: 600; white-space: nowrap; }
 
         .pl-modal-ic { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; margin: 0 auto .9rem; background: var(--brand-soft); color: var(--brand-text); font-size: 1.4rem; }
@@ -119,10 +126,6 @@
                     </ol>
                 </nav>
             </div>
-            <span class="pl-chip">
-                <i class="bi bi-hdd-network"></i>
-                {{ __('messages.ip_address') }}: <b>{{ auth()->user()->ip_address }}</b>
-            </span>
         </div>
 
         <div id="alertsContainer"></div>
@@ -236,13 +239,15 @@
                                 <div class="invalid-feedback d-block" id="total_amount-error"></div>
                             </div>
 
-                            <div class="d-grid gap-2 mt-4">
-                                <button type="submit" class="btn btn-primary btn-lg fs-6">{{ __('messages.submit') }}</button>
-                                <a href="{{ route('sales.index') }}" class="btn btn-outline-custom">{{ __('messages.cancel') }}</a>
-                            </div>
                         </div>
                     </div>
                 </div>
+            </div>
+            <div class="pl-actionbar">
+                <span class="pl-action-hint"><i class="bi bi-info-circle me-1"></i>Review the items and payment details before submitting this sale.</span>
+                <div class="pl-action-total"><span>{{ __('messages.total_amount') }}</span><strong id="actionTotal">0.00</strong></div>
+                <a href="{{ route('sales.index') }}" class="btn btn-outline-custom">{{ __('messages.cancel') }}</a>
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check2 me-1"></i>{{ __('messages.submit') }}</button>
             </div>
         </form>
 
@@ -461,6 +466,7 @@
                     total += line;
                 });
                 $('#total_amount').val(total.toFixed(2));
+                $('#actionTotal').text(money(total));
                 $('#itemCount').text($rows.length);
                 $('#emptyItems').toggle($rows.length === 0);
                 $('#itemsWrap').toggle($rows.length > 0);

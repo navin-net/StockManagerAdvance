@@ -27,14 +27,6 @@
                     </nav>
                 </div>
             </div>
-            <div class="col-md-6 text-md-end mt-3 mt-md-0">
-                <small class="text-muted fw-semibold">
-                    {{ __('messages.ip_address') }}:
-                </small>
-                <span class="fw-semibold text-primary">
-                    {{ auth()->user()->ip_address }}
-                </span>
-            </div>
         </div>
         <section class="section">
             <div class="row">

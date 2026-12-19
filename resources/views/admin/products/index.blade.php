@@ -164,9 +164,6 @@
             </div>
 
             <div class="pl-actions">
-            <span class="pl-ip">
-                {{ __('messages.ip_address') }}: <b>{{ auth()->user()->ip_address }}</b>
-            </span>
 
                 @if ($isAdmin)
                     <a href="{{ url('admin/products/create') }}" id="addProductBtn" class="btn btn-primary px-3">

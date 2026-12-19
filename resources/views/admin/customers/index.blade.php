@@ -1,5 +1,16 @@
 @extends('admin.layouts.master')
 @section('title', __('messages.customers_list'))
+@push('styles')
+<style>
+    #customersTable .row-action-toggle{width:34px;height:34px;display:inline-grid;place-items:center;padding:0;border:1px solid var(--border-color);border-radius:10px;background:var(--card-bg);color:var(--text-muted);font-size:1.05rem;transition:all .15s ease}
+    #customersTable .row-action-toggle:hover,#customersTable .row-action-toggle[aria-expanded="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-text)}
+    #customersTable .row-action-menu{min-width:172px;padding:.4rem;border:1px solid var(--border-color);border-radius:11px;background:var(--card-bg);box-shadow:0 12px 30px rgba(0,0,0,.18)}
+    #customersTable .row-action-menu .dropdown-item{display:flex;align-items:center;padding:.55rem .65rem;border-radius:7px;color:var(--text-color);font-size:.82rem;font-weight:550}
+    #customersTable .row-action-menu .dropdown-item:hover{background:var(--brand-soft);color:var(--brand-text)}
+    #customersTable .row-action-menu .dropdown-item.text-danger{color:#e5484d!important}
+    #customersTable .row-action-menu .dropdown-divider{border-color:var(--border-color)}
+</style>
+@endpush
 @section('content')
 <div class="container-fluid py-4">
     <div class="row align-items-center mb-4">
@@ -26,15 +37,6 @@
                     </ol>
                 </nav>
             </div>
-        </div>
-
-        <div class="col-md-6 text-md-end mt-3 mt-md-0">
-            <small class="text-muted fw-semibold">
-                {{ __('messages.ip_address') }}:
-            </small>
-            <span class="fw-semibold text-primary">
-                {{ auth()->user()->ip_address }}
-            </span>
         </div>
 
     </div>

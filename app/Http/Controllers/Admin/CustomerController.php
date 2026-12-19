@@ -30,10 +30,10 @@ class CustomerController extends Controller
                 ->addColumn('action', function ($row) {
                     return '
                     <div class="dropdown">
-                        <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" id="dropdownMenuButton' . $row->id . '" data-bs-toggle="dropdown" aria-expanded="false">
-                        ' . __('messages.actions') . '
+                        <button class="btn btn-sm row-action-toggle" type="button" id="dropdownMenuButton' . $row->id . '" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . __('messages.actions') . '" title="' . __('messages.actions') . '">
+                            <i class="bi bi-three-dots"></i>
                         </button>
-                        <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton' . $row->id . '">
+                        <ul class="dropdown-menu row-action-menu" aria-labelledby="dropdownMenuButton' . $row->id . '">
                             <li>
                                     <a class="dropdown-item" href="' . route('customers.edit', $row->id) . '" title="' . __('messages.edit') . '">
                                     <i class="bi bi-pencil-square me-2"></i>' . __('messages.edit') . '
@@ -156,7 +156,12 @@ class CustomerController extends Controller
             'address' => 'required|string|max:255', 'phone' => 'required|string|max:20',
             'city' => 'nullable|string|max:255', 'street' => 'nullable|string|max:255',
             'number_of_houses' => 'nullable|string|max:50',
+            'note' => 'nullable|string',
+            'logo' => 'nullable|image|max:2048',
         ]);
+        if ($request->hasFile('logo')) {
+            $data['logo'] = $request->file('logo')->store('logos', 'public');
+        }
         $customer->update($data);
         return redirect()->route('customers.index')->with('success', 'Customer updated');
     }

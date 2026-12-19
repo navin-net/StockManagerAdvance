@@ -1,6 +1,54 @@
 @extends('admin.layouts.master')
 @section('title', $pageTitle)
 
+@push('styles')
+<style>
+    #paymentModal .modal-dialog{max-width:860px;padding:.75rem}
+    #paymentModal .pos-modal{overflow:hidden;border:1px solid var(--border-color);border-radius:14px;background:var(--card-bg);box-shadow:0 24px 72px rgba(16,24,40,.24)}
+    #paymentModal .modal-header{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.35rem;border-bottom:1px solid var(--border-color);background:var(--card-bg)}
+    #paymentModal .modal-title{display:flex;align-items:center;gap:.75rem;margin:0;color:var(--text-color);font-family:var(--font);font-size:1rem;font-weight:750;letter-spacing:-.02em}
+    #paymentModal .payment-title-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-size:1rem}
+    #paymentModal .payment-title-copy small{display:block;margin-top:.15rem;color:var(--text-muted);font-size:.72rem;font-weight:500;letter-spacing:0}
+    #paymentModal .modal-body{padding:0}
+    #paymentModal .payment-layout{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+    #paymentModal .payment-order{padding:1.35rem;background:var(--bg-color);border-right:1px solid var(--border-color)}
+    #paymentModal .payment-form{display:flex;flex-direction:column;gap:1.1rem;padding:1.35rem;background:var(--card-bg)}
+    #paymentModal .payment-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;color:var(--text-color);font-family:var(--font);font-size:.82rem;font-weight:700}
+    #paymentModal .payment-section-heading small{color:var(--text-muted);font-size:.68rem;font-weight:500}
+    #paymentModal #paymentSummary{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;max-height:245px;overflow:auto;scrollbar-width:thin}
+    #paymentModal .receipt-line{display:flex;justify-content:space-between;gap:.75rem;padding:.65rem 0;border-bottom:1px solid var(--border-color);color:var(--text-muted);font-family:var(--font);font-size:.76rem}
+    #paymentModal .receipt-line strong{color:var(--text-color);font-weight:650;white-space:nowrap}
+    #paymentModal .receipt-line.total{display:none}
+    #paymentModal .payment-due-card{margin-top:1rem;padding:1rem 1.05rem;border:1px solid rgba(var(--brand-rgb),.2);border-radius:12px;background:var(--brand-soft)}
+    #paymentModal .payment-due-card span{display:block;color:var(--brand-text);font-size:.68rem;font-weight:700;letter-spacing:.04em}
+    #paymentModal .payment-due-card strong{display:block;margin-top:.25rem;color:var(--brand-text);font-family:var(--font);font-size:1.7rem;font-weight:800;letter-spacing:-.04em}
+    #paymentModal .payment-field-label{display:block;margin-bottom:.5rem;color:var(--text-color);font-family:var(--font);font-size:.73rem;font-weight:650}
+    #paymentModal .payment-field-label i{margin-right:.35rem;color:var(--brand)}
+    #paymentModal #paymentMethodGroup{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem!important}
+    #paymentModal #paymentMethodGroup .pos-method-btn{display:flex;align-items:center;gap:.6rem;width:100%;min-height:48px;padding:.6rem .75rem;border:1px solid var(--border-color);border-radius:10px;background:var(--card-bg);color:var(--text-color);font-family:var(--font);font-size:.76rem;font-weight:650;text-align:left;transition:border-color .15s,background .15s,color .15s}
+    #paymentModal #paymentMethodGroup .pos-method-btn i{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--bg-color);color:var(--text-muted)}
+    #paymentModal #paymentMethodGroup .pos-method-btn.active{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-text)}
+    #paymentModal #paymentMethodGroup .pos-method-btn.active i{background:var(--brand);color:#fff}
+    #paymentModal #bankSelectorGroup{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem!important}
+    #paymentModal #bankSelectorGroup .pos-method-btn{width:100%;min-height:40px;padding:.5rem .7rem;border:1px solid var(--border-color);border-radius:9px;background:var(--card-bg);color:var(--text-color);font-family:var(--font);font-size:.73rem;font-weight:600}
+    #paymentModal #bankSelectorGroup .pos-method-btn.active{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-text)}
+    #paymentModal .payment-cash-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+    #paymentModal .payment-cash-fields>.col-md-4{width:auto;max-width:none;flex:none;padding:0}
+    #paymentModal .payment-cash-fields .pos-input-group{height:44px;border-color:var(--border-color);border-radius:10px;background:var(--bg-color)}
+    #paymentModal .payment-cash-fields .pos-input-group>span{padding:0 .7rem;border-right:1px solid var(--border-color);color:var(--text-muted);font-size:.75rem}
+    #paymentModal .payment-cash-fields .pos-input{width:100%;height:100%;padding:.5rem .65rem;border:0!important;border-radius:0;background:transparent!important;color:var(--text-color);font-family:var(--font);font-size:.88rem;font-weight:650;box-shadow:none!important}
+    #paymentModal #changeAmt{color:var(--green);font-weight:750!important}
+    #paymentModal .payment-note-wrap{width:100%}
+    #paymentModal #payNote{display:block;width:100%;min-height:72px;padding:.65rem .75rem;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-color);color:var(--text-color);font-family:var(--font);font-size:.76rem;box-sizing:border-box;resize:vertical}
+    #paymentModal #payNote:focus{border-color:var(--brand);outline:0;box-shadow:0 0 0 .2rem rgba(var(--brand-rgb),.15)}
+    #paymentModal .payment-submit{display:flex;align-items:center;justify-content:center;gap:.55rem;width:100%;min-height:48px;margin-top:auto;padding:.7rem 1rem;border:1px solid var(--brand);border-radius:10px;background:var(--brand);color:#fff;font-family:var(--font);font-size:.82rem;font-weight:700;transition:background .15s,border-color .15s}
+    #paymentModal .payment-submit:hover{border-color:var(--brand-hover);background:var(--brand-hover)}
+    #paymentModal .payment-submit:disabled{opacity:.6}
+    #paymentModal .payment-secure-note{margin:-.65rem 0 0;text-align:center;color:var(--text-muted);font-family:var(--font);font-size:.67rem}
+    @media(max-width:640px){#paymentModal .modal-dialog{margin:.35rem auto;padding:.25rem}#paymentModal .pos-modal{border-radius:12px}#paymentModal .modal-header{padding:.85rem 1rem}#paymentModal .payment-layout{grid-template-columns:1fr}#paymentModal .payment-order{padding:1rem;border-right:0;border-bottom:1px solid var(--border-color)}#paymentModal .payment-form{gap:.9rem;padding:1rem}#paymentModal #paymentSummary{max-height:150px}#paymentModal .payment-due-card{margin-top:.75rem;padding:.75rem .85rem}#paymentModal .payment-due-card strong{font-size:1.4rem}#paymentModal .payment-submit{margin-top:.25rem}}
+</style>
+@endpush
+
 @section('content')
 
     {{-- HIDDEN DISCOUNT FIELDS (read by recalcTotals + submit) --}}
@@ -375,91 +423,64 @@
     </div>
 
     {{-- Payment --}}
-    <div class="modal fade" id="paymentModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal fade" id="paymentModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="paymentModalTitle">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content pos-modal">
                 <div class="modal-header">
-                    <h5 class="modal-title">
-                        <i class="bi bi-bag-check-fill me-2" style="color:var(--lime);"></i>{{ __('messages.finalize_sale') }}
+                    <h5 class="modal-title" id="paymentModalTitle">
+                        <span class="payment-title-icon"><i class="bi bi-bag-check-fill"></i></span>
+                        <span class="payment-title-copy">{{ __('messages.finalize_sale') }}<small>Review your order before confirming</small></span>
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-
-                    {{-- Order summary (filled by JS) --}}
-                    <div id="paymentSummary" class="mb-3 p-3"
-                         style="background:var(--ink3);border-radius:10px;border:1px solid var(--wire2);"></div>
-
-                    {{-- Payment Method --}}
-                    <div class="mb-3">
-                        <div class="pos-field-label mb-2">{{ __('messages.payment_method') }}</div>
-                        <input type="hidden" id="paymentMethod" value="cash">
-                        <div class="d-flex flex-wrap gap-2" id="paymentMethodGroup">
-                            <button type="button" class="pos-method-btn active" data-method="cash"
-                                    onclick="selectPaymentMethod('cash')">
-                                <i class="bi bi-cash-stack me-1"></i>{{ __('messages.cash') }}
-                            </button>
-                            <button type="button" class="pos-method-btn" data-method="bank"
-                                    onclick="selectPaymentMethod('bank')">
-                                <i class="bi bi-bank me-1"></i>{{ __('messages.bank_transfer') }}
-                            </button>
-                        </div>
-                    </div>
-
-                    {{-- Bank selector (bank transfer only) --}}
-                    <div class="mb-3" id="bankSelectorWrap" style="display:none;">
-                        <div class="pos-field-label mb-2">{{ __('messages.select_bank') }}</div>
-                        <input type="hidden" id="bankName" name="bank_name" value="">
-                        <div class="d-flex flex-wrap gap-2" id="bankSelectorGroup">
-                            <button type="button" class="pos-method-btn" data-bank="aba" onclick="selectBank('aba')">ABA Bank</button>
-                            <button type="button" class="pos-method-btn" data-bank="acleda" onclick="selectBank('acleda')">ACLEDA Bank</button>
-                            <button type="button" class="pos-method-btn" data-bank="canadia" onclick="selectBank('canadia')">Canadia Bank</button>
-                            <button type="button" class="pos-method-btn" data-bank="wing" onclick="selectBank('wing')">Wing Bank</button>
-                        </div>
-                    </div>
-
-                    <div class="row g-3">
-                        <div class="col-md-12 col-12">
-                            <div class="row g-3">
-                                <div class="col-md-4 col-12">
-                                    <div class="pos-field-label mb-2">{{ __('messages.received_amount') }}</div>
-                                    <div class="pos-input-group">
-                                        <span>$</span>
-                                        <input type="number" class="pos-input" id="receivedAmt" placeholder="0.00"
-                                               min="0" step="0.01">
-                                    </div>
-                                </div>
-                                <div class="col-md-4 col-12">
-                                    <div class="pos-field-label mb-2">{{ __('messages.total_to_pay') }}</div>
-                                    <div class="pos-input-group">
-                                        <span>$</span>
-                                        <input type="number" class="pos-input" id="payingAmt" placeholder="0.00" readonly>
-                                    </div>
-                                </div>
-                                <div class="col-md-4 col-12">
-                                    <div class="pos-field-label mb-2">{{ __('messages.change') }}</div>
-                                    <div class="pos-input-group">
-                                        <span>$</span>
-                                        <input type="text" class="pos-input" id="changeAmt" placeholder="0.00" readonly
-                                               style="font-weight:700;color:var(--green);">
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <div class="pos-field-label mb-2">{{ __('messages.payment_note') }}</div>
-                                    <textarea class="pos-input w-100" id="payNote" rows="2"
-                                              placeholder="{{ __('messages.optional_note') }}" style="resize:none;"></textarea>
+                    <div class="payment-layout">
+                        <section class="payment-order">
+                            <div class="payment-section-heading"><span>Order summary</span><small><i class="bi bi-receipt me-1"></i>Sale details</small></div>
+                            <div id="paymentSummary"></div>
+                            <div class="payment-due-card"><span>{{ __('messages.total_to_pay') }}</span><strong id="paymentDueDisplay">$0.00</strong></div>
+                        </section>
+                        <section class="payment-form">
+                            <div>
+                                <label class="payment-field-label">{{ __('messages.payment_method') }}</label>
+                                <input type="hidden" id="paymentMethod" value="cash">
+                                <div class="d-flex flex-wrap gap-2" id="paymentMethodGroup">
+                                    <button type="button" class="pos-method-btn active" data-method="cash" onclick="selectPaymentMethod('cash')"><i class="bi bi-cash-stack me-1"></i>{{ __('messages.cash') }}</button>
+                                    <button type="button" class="pos-method-btn" data-method="bank" onclick="selectPaymentMethod('bank')"><i class="bi bi-bank me-1"></i>{{ __('messages.bank_transfer') }}</button>
                                 </div>
                             </div>
-                        </div>
+                            <div id="bankSelectorWrap" style="display:none;">
+                                <label class="payment-field-label">{{ __('messages.select_bank') }}</label>
+                                <input type="hidden" id="bankName" name="bank_name" value="">
+                                <div class="d-flex flex-wrap gap-2" id="bankSelectorGroup">
+                                    <button type="button" class="pos-method-btn" data-bank="aba" onclick="selectBank('aba')">ABA Bank</button>
+                                    <button type="button" class="pos-method-btn" data-bank="acleda" onclick="selectBank('acleda')">ACLEDA Bank</button>
+                                    <button type="button" class="pos-method-btn" data-bank="canadia" onclick="selectBank('canadia')">Canadia Bank</button>
+                                    <button type="button" class="pos-method-btn" data-bank="wing" onclick="selectBank('wing')">Wing Bank</button>
+                                </div>
+                            </div>
+                            <div class="payment-cash-fields">
+                                <div class="col-md-4">
+                                    <label class="payment-field-label">{{ __('messages.received_amount') }}</label>
+                                    <div class="pos-input-group"><span>$</span><input type="number" class="pos-input" id="receivedAmt" placeholder="0.00" min="0" step="0.01"></div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="payment-field-label">{{ __('messages.change') }}</label>
+                                    <div class="pos-input-group"><span>$</span><input type="text" class="pos-input" id="changeAmt" placeholder="0.00" readonly></div>
+                                </div>
+                                <div class="col-md-4" style="display:none">
+                                    <label class="payment-field-label">{{ __('messages.total_to_pay') }}</label>
+                                    <div class="pos-input-group"><span>$</span><input type="number" class="pos-input" id="payingAmt" placeholder="0.00" readonly></div>
+                                </div>
+                            </div>
+                            <div class="payment-note-wrap">
+                                <label class="payment-field-label">{{ __('messages.payment_note') }} <span class="fw-normal">(optional)</span></label>
+                                <textarea class="pos-input w-100" id="payNote" rows="2" placeholder="{{ __('messages.optional_note') }}"></textarea>
+                            </div>
+                            <button class="payment-submit" id="submitSaleBtn" type="button" onclick="submitSale()"><i class="bi bi-check-circle-fill"></i><span>{{ __('messages.CONFIRM_CHARGE') }}</span></button>
+                            <p class="payment-secure-note"><i class="bi bi-shield-check me-1"></i>Sale will be recorded to the active register</p>
+                        </section>
                     </div>
-
-                    <hr class="pos-sep mt-3">
-
-                    <button class="pos-charge-btn w-100 mt-2" id="submitSaleBtn" type="button" onclick="submitSale()">
-                        <i class="bi bi-check-circle-fill"></i>
-                        <span>{{ __('messages.CONFIRM_CHARGE') }}</span>
-                    </button>
-
                 </div>
             </div>
         </div>
@@ -599,6 +620,9 @@
         const bankWrap =
             $('#bankSelectorWrap');
 
+        const cashFields =
+            $('.payment-cash-fields');
+
 
         /* ─────────────────────────────────────────────
            CASH
@@ -608,6 +632,7 @@
 
             receivedField.show();
             changeField.show();
+            cashFields.show();
             bankWrap.hide();
 
             $('#bankName').val('');
@@ -654,6 +679,7 @@
 
             receivedField.hide();
             changeField.hide();
+            cashFields.hide();
             bankWrap.show();
 
             $('#receivedAmt').val('');
@@ -1748,6 +1774,9 @@
 
         $('#payingAmt')
             .val(grand.toFixed(2));
+
+        $('#paymentDueDisplay')
+            .text('$' + grand.toFixed(2));
 
         $('#payNote')
             .val('');

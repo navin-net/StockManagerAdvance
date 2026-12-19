@@ -178,10 +178,6 @@
                     </ol>
                 </nav>
             </div>
-            <span class="pl-chip">
-                <i class="bi bi-hdd-network"></i>
-                {{ __('messages.ip_address') }}: <b>{{ auth()->user()->ip_address }}</b>
-            </span>
         </div>
 
         <div id="alertsContainer">

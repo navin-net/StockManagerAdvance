@@ -77,8 +77,8 @@
         <div class="calc-box">
 
             <div class="calc-header">
-                <span>{{ __('messages.calculator') }}</span>
-                <button onclick="toggleCalc()" class="calc-close">&times;</button>
+                <span class="calc-title"><i class="bi bi-calculator"></i>{{ __('messages.calculator') }}</span>
+                <button type="button" onclick="toggleCalc()" class="calc-close" aria-label="Close calculator">&times;</button>
             </div>
 
             <div class="calc-display">
@@ -115,69 +115,178 @@
         </div>
     </div>
 
+    <style>
+        /* POS register modals — app workspace language, scoped so the POS UI stays untouched. */
+        .calc-box { border-radius: 20px; overflow: hidden; border: 1px solid var(--border-color); box-shadow: 0 24px 70px rgba(16,24,40,.32); }
+        .calc-header { display:flex; align-items:center; justify-content:space-between; padding:1rem 1.15rem; background:var(--card-bg); color:var(--text-color); border-bottom:1px solid var(--border-color); cursor:move; user-select:none; touch-action:none; }
+        .calc-title { display:flex; align-items:center; gap:.65rem; font-weight:700; }
+        .calc-title i { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:var(--brand-soft); color:var(--brand-text); }
+        .calc-display { margin:1rem; padding:1rem; border:1px solid var(--border-color); border-radius:14px; background:var(--bg-color); text-align:right; }
+        .calc-grid { padding:0 1rem 1rem; gap:.55rem; }
+        .cbtn { border-radius:12px; min-height:52px; font-size:1rem; transition:transform .12s ease, filter .12s ease; }
+        .cbtn:hover { transform:translateY(-1px); filter:brightness(.97); }
+        .pos-ws-modal {
+            overflow: hidden;
+            border: 1px solid var(--border-color) !important;
+            border-radius: 16px !important;
+            background: var(--card-bg) !important;
+            color: var(--text-color) !important;
+            box-shadow: 0 24px 60px rgba(16, 24, 40, .28);
+        }
+        .pos-ws-head {
+            display: flex; align-items: center; gap: .85rem;
+            padding: 1.15rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--card-bg);
+        }
+        .pos-ws-icon {
+            width: 42px; height: 42px; flex: none;
+            display: grid; place-items: center;
+            border-radius: 12px;
+            background: var(--brand-soft); color: var(--brand-text);
+            font-size: 1.1rem;
+        }
+        .pos-ws-icon--danger { background: rgba(229, 72, 77, .13); color: #e5484d; }
+        .pos-ws-title { margin: 0; font-size: 1.05rem; font-weight: 750; color: var(--text-color); }
+        .pos-ws-subtitle { margin: .15rem 0 0; color: var(--text-muted); font-size: .8rem; }
+        .pos-ws-body { padding: 1.25rem; }
+        .pos-ws-label { display: block; margin-bottom: .4rem; font-size: .82rem; font-weight: 650; color: var(--text-color); }
+        .pos-ws-input-wrap { position: relative; }
+        .pos-ws-input-wrap > i {
+            position: absolute; left: .9rem; top: 50%; transform: translateY(-50%);
+            color: var(--text-muted); pointer-events: none; z-index: 2;
+        }
+        .pos-ws-input-wrap .form-control { min-height: 46px; padding-left: 2.6rem; border-radius: 12px; background: var(--card-bg); color: var(--text-color); border-color: var(--border-color); }
+        .pos-ws-input-wrap .form-control:focus { border-color: var(--brand); box-shadow: 0 0 0 .2rem rgba(var(--brand-rgb), .16); }
+        .pos-ws-input-wrap--textarea > i { top: 1.15rem; transform: none; }
+        .pos-ws-input-wrap--textarea textarea.form-control { padding-top: .75rem; resize: vertical; }
+        .pos-ws-input-wrap--total .form-control { color: var(--brand-text); font-size: 1.05rem; }
+        .pos-ws-summary {
+            display: flex; align-items: center; gap: .8rem;
+            padding: .85rem 1rem; border: 1px solid var(--border-color); border-radius: 12px;
+            background: var(--bg-color);
+        }
+        .pos-ws-summary-icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border: 1px solid var(--border-color); border-radius: 10px; background: var(--brand-soft); color: var(--brand-text); font-size: 1rem; }
+        .pos-ws-summary > div strong { display: block; font-size: .9rem; }
+        .pos-ws-summary > div span { display: block; color: var(--text-muted); font-size: .78rem; }
+        .pos-ws-balance {
+            display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+            padding: .85rem 1rem; border: 1px solid var(--border-color); border-radius: 12px;
+            background: var(--bg-color); font-size: .85rem;
+        }
+        .pos-ws-balance span { color: var(--text-muted); }
+        .pos-ws-balance strong { font-size: 1.05rem; color: var(--brand-text); }
+        .pos-ws-type { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; }
+        .pos-ws-type-option {
+            position: relative; display: flex; flex-direction: column; align-items: center; gap: .2rem;
+            padding: .9rem .5rem; border: 1px solid var(--border-color); border-radius: 12px;
+            background: var(--card-bg); cursor: pointer; text-align: center;
+            transition: border-color .15s, background .15s;
+        }
+        .pos-ws-type-option:hover { border-color: var(--brand); background: var(--brand-soft); }
+        .pos-ws-type-option input { position: absolute; top: .6rem; right: .6rem; margin: 0; }
+        .pos-ws-type-option i { font-size: 1.35rem; color: var(--text-muted); }
+        .pos-ws-type-option strong { font-size: .85rem; }
+        .pos-ws-type-option small { color: var(--text-muted); font-size: .72rem; }
+        .pos-ws-type-option:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+        .pos-ws-type-option:has(input:checked) i,
+        .pos-ws-type-option:has(input:checked) strong { color: var(--brand-text); }
+        .pos-ws-msg:empty { display: none; }
+        .pos-ws-msg { padding: .7rem .85rem; border-radius: 10px; background: var(--bg-color); border: 1px solid var(--border-color); font-size: .82rem; }
+        .pos-ws-detail-list { border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; }
+        .pos-ws-detail {
+            display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+            padding: .7rem .9rem; font-size: .85rem;
+        }
+        .pos-ws-detail + .pos-ws-detail { border-top: 1px solid var(--border-color); }
+        .pos-ws-detail span { display: inline-flex; align-items: center; gap: .5rem; color: var(--text-muted); }
+        .pos-ws-detail span i { width: 18px; text-align: center; color: var(--brand-text); }
+        .pos-ws-detail strong { color: var(--text-color); }
+        .pos-ws-detail--total { margin-top: .75rem; border: 1px solid var(--border-color) !important; border-radius: 12px; background: var(--brand-soft); }
+        .pos-ws-detail--total span, .pos-ws-detail--total strong { color: var(--brand-text); }
+        .pos-ws-footer { gap: .5rem; padding: 0 1.25rem 1.25rem; border: 0; background: var(--card-bg); }
+        .pos-ws-footer .btn { min-height: 40px; padding: .5rem 1rem; border-radius: 9px; font-size: .83rem; font-weight: 700; }
+        @media (max-width: 576px) {
+            .pos-ws-type { grid-template-columns: 1fr; }
+            .pos-ws-footer { flex-wrap: wrap; }
+            .pos-ws-footer .btn { flex: 1 1 auto; }
+        }
+    </style>
+
     <div class="modal fade" id="closePos" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
          aria-labelledby="closePosLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content pos-modal">
+            <div class="modal-content pos-modal pos-ws-modal">
 
-                <!-- Header -->
-                <div class="modal-header">
-                    <h5 class="modal-title" id="closePosLabel">
-                        <i class="bi bi-power me-2"></i>{{ __('messages.close_register') }}
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <div class="modal-header pos-ws-head">
+                    <span class="pos-ws-icon pos-ws-icon--danger"><i class="bi bi-power"></i></span>
+                    <div class="flex-grow-1">
+                        <h5 class="modal-title pos-ws-title" id="closePosLabel">{{ __('messages.close_register') }}</h5>
+                        <p class="pos-ws-subtitle">{{ __('messages.cpr') }}</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
                 <form method="POST" action="{{ route('pos.close-register') }}">
                     @csrf
-                    <!-- Body -->
-                    <div class="modal-body">
-                        <p class="text-muted mb-3">{{ __('messages.cpr') }}</p>
+                    <div class="modal-body pos-ws-body">
+                        <div class="pos-ws-summary">
+                            <span class="pos-ws-summary-icon"><i class="bi bi-cash-stack"></i></span>
+                            <div>
+                                <strong>End-of-shift reconciliation</strong>
+                                <span>Confirm the cash counted in the drawer before closing the register.</span>
+                            </div>
+                        </div>
 
-                        <div class="row g-2">
-
-                            <!-- Cash In Hand (editable) -->
-                            <div class="col-6">
-                                <label for="cash_in_hand" class="pos-field-label">{{ __('messages.cash_in_hand') }}</label>
-                                <input min="0" step="0.01" type="number" id="cash_in_hand" name="cash_in_hand"
-                                       class="pos-input w-100 fw-bold @error('cash_in_hand') is-invalid @enderror"
-                                       value="{{ $records->cash_in_hand }}" required>
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <label for="cash_in_hand" class="pos-ws-label">{{ __('messages.cash_in_hand') }}</label>
+                                <div class="pos-ws-input-wrap">
+                                    <i class="bi bi-cash-coin"></i>
+                                    <input min="0" step="0.01" type="number" id="cash_in_hand" name="cash_in_hand"
+                                           class="form-control @error('cash_in_hand') is-invalid @enderror"
+                                           value="{{ $records->cash_in_hand }}" required>
+                                </div>
                                 @error('cash_in_hand')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
                                 @enderror
                             </div>
 
-                            <!-- Cash Payment -->
-                            <div class="col-6">
-                                <label class="pos-field-label">{{ __('messages.cash_payment') ?? 'Cash Payment' }}</label>
-                                <input type="text" class="pos-input w-100" value="{{ $total }}" readonly>
+                            <div class="col-md-6">
+                                <label class="pos-ws-label">{{ __('messages.cash_payment') ?? 'Cash Payment' }}</label>
+                                <div class="pos-ws-input-wrap">
+                                    <i class="bi bi-wallet2"></i>
+                                    <input type="text" class="form-control" value="{{ $total }}" readonly>
+                                </div>
                             </div>
 
-                            <!-- Note (editable) -->
-                            <div class="col-6">
-                                <label for="note" class="pos-field-label">{{ __('messages.note') }}</label>
-                                <input type="text" id="note" name="note" class="pos-input w-100" value="Null">
+                            <div class="col-md-6">
+                                <label for="note" class="pos-ws-label">{{ __('messages.note') }}</label>
+                                <div class="pos-ws-input-wrap">
+                                    <i class="bi bi-stickies"></i>
+                                    <input type="text" id="note" name="note" class="form-control" value="Null" placeholder="Closing note">
+                                </div>
                             </div>
 
-                            <!-- Total Cash -->
-                            <div class="col-6">
-                                <label class="pos-field-label">{{ __('messages.total_cash') }}</label>
-                                <input type="text" id="total_cash" name="total_cash" class="pos-input w-100 fw-bold"
-                                       value="{{ ($total ?? 0) + ($records->cash_in_hand ?? 0) }}" readonly>
+                            <div class="col-md-6">
+                                <label class="pos-ws-label">{{ __('messages.total_cash') }}</label>
+                                <div class="pos-ws-input-wrap pos-ws-input-wrap--total">
+                                    <i class="bi bi-calculator"></i>
+                                    <input type="text" id="total_cash" name="total_cash" class="form-control fw-bold"
+                                           value="{{ ($total ?? 0) + ($records->cash_in_hand ?? 0) }}" readonly>
+                                </div>
                             </div>
-
                         </div>
                     </div>
 
-                    <!-- Footer -->
-                    <div class="modal-footer">
-                        <button type="button" class="pos-btn pos-btn--ghost" data-bs-dismiss="modal">
+                    <div class="modal-footer pos-ws-footer">
+                        <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">
                             {{ __('messages.cancel') ?? 'Cancel' }}
                         </button>
-                        <button type="button" class="pos-btn pos-btn--ghost" onclick="printAnyModal('closePos')">
+                        <button type="button" class="btn btn-outline-custom" onclick="printAnyModal('closePos')">
                             <i class="bi bi-printer me-1"></i>{{ __('messages.print') }}
                         </button>
-                        <button type="submit" class="pos-btn pos-btn--primary">
+                        <button type="submit" class="btn btn-primary">
                             <i class="bi bi-lock me-1"></i>{{ __('messages.close') }}
                         </button>
                     </div>
@@ -189,134 +298,100 @@
 
     <div class="modal fade" id="addCash" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content pos-modal">
+            <div class="modal-content pos-modal pos-ws-modal">
 
-                <!-- Header -->
-                <div class="modal-header">
-                    <h5 class="modal-title">
-                        <i class="bi bi-cash-coin me-2"></i>Add / Remove Cash
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <div class="modal-header pos-ws-head">
+                    <span class="pos-ws-icon"><i class="bi bi-cash-coin"></i></span>
+                    <div class="flex-grow-1">
+                        <h5 class="modal-title pos-ws-title">Add / Remove Cash</h5>
+                        <p class="pos-ws-subtitle">Adjust the drawer balance with a reason for the audit trail.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
+
                 <form id="cashForm">
                     @csrf
-                    <!-- Body -->
-                    <div class="modal-body">
-
-                        <!-- Current balance (context, read-only) -->
-                        <div class="pos-balance-note mb-3 p-2 rounded d-flex justify-content-between align-items-center">
-                            <span class="pos-field-label mb-0">Current Balance</span>
-                            <span class="fw-bold">480.00</span>
+                    <div class="modal-body pos-ws-body">
+                        <div class="pos-ws-balance">
+                            <span><i class="bi bi-wallet2 me-1"></i>Current balance</span>
+                            <strong>480.00</strong>
                         </div>
 
-                        <div class="row g-2">
-
-                            <!-- Type -->
-                            <div class="col-12">
-                                <label class="pos-field-label">Type *</label>
-                                <div class="d-flex gap-2">
-                                    <label class="pos-btn pos-btn--ghost flex-fill text-center mb-0">
-                                        <input type="radio" name="type" value="in" class="form-check-input me-1" checked>
-                                        <i class="bi bi-plus-circle me-1"></i>Cash In
-                                    </label>
-                                    <label class="pos-btn pos-btn--ghost flex-fill text-center mb-0">
-                                        <input type="radio" name="type" value="out" class="form-check-input me-1">
-                                        <i class="bi bi-dash-circle me-1"></i>Cash Out
-                                    </label>
-                                </div>
-                            </div>
-
-                            <!-- Amount -->
-                            <div class="col-12">
-                                <label class="pos-field-label">Amount *</label>
-                                <input type="number" step="0.01" min="0.01" name="amount" id="amount" class="pos-input w-100" placeholder="Enter amount">
-                            </div>
-
-                            <!-- Reason -->
-                            <div class="col-12">
-                                <label class="pos-field-label">Reason</label>
-                                <textarea name="reason" id="reason" class="pos-input w-100" rows="2" placeholder="e.g. Change top-up, bank deposit"></textarea>
-                            </div>
-
+                        <div class="pos-ws-type" role="group" aria-label="Cash movement type">
+                            <label class="pos-ws-type-option">
+                                <input type="radio" name="type" value="in" class="form-check-input" checked>
+                                <i class="bi bi-plus-circle"></i>
+                                <strong>Cash In</strong>
+                                <small>Add money</small>
+                            </label>
+                            <label class="pos-ws-type-option">
+                                <input type="radio" name="type" value="out" class="form-check-input">
+                                <i class="bi bi-dash-circle"></i>
+                                <strong>Cash Out</strong>
+                                <small>Remove money</small>
+                            </label>
                         </div>
 
-                        <!-- Message -->
-                        <div id="cashMsg" class="mt-2 small text-muted"></div>
+                        <div class="mt-3">
+                            <label for="amount" class="pos-ws-label">Amount *</label>
+                            <div class="pos-ws-input-wrap">
+                                <i class="bi bi-currency-dollar"></i>
+                                <input type="number" step="0.01" min="0.01" name="amount" id="amount" class="form-control" placeholder="Enter amount" required>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <label for="reason" class="pos-ws-label">Reason</label>
+                            <div class="pos-ws-input-wrap pos-ws-input-wrap--textarea">
+                                <i class="bi bi-chat-left-text"></i>
+                                <textarea name="reason" id="reason" class="form-control" rows="2" placeholder="e.g. Change top-up, bank deposit"></textarea>
+                            </div>
+                        </div>
+
+                        <div id="cashMsg" class="pos-ws-msg mt-3" role="status" aria-live="polite"></div>
                     </div>
 
-                    <!-- Footer -->
-                    <div class="modal-footer">
-                        <button type="button" class="pos-btn pos-btn--ghost" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="pos-btn pos-btn--primary">
-                            {{ __('messages.submit') }}
-                        </button>
+                    <div class="modal-footer pos-ws-footer">
+                        <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">{{ __('messages.submit') }}</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
+
     <div class="modal fade" id="registerDetail" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content pos-modal">
+            <div class="modal-content pos-modal pos-ws-modal">
 
-                <!-- Header -->
-                <div class="modal-header">
-                    <h5 class="modal-title">
-                        <i class="bi bi-cash-register me-2"></i>Cash Register Details
-                    </h5>
-                    <button type="button"
-                            class="btn-close"
-                            data-bs-dismiss="modal"></button>
+                <div class="modal-header pos-ws-head">
+                    <span class="pos-ws-icon"><i class="bi bi-cash-register"></i></span>
+                    <div class="flex-grow-1">
+                        <h5 class="modal-title pos-ws-title">Cash Register Details</h5>
+                        <p class="pos-ws-subtitle">A quick snapshot of the current shift totals.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <!-- Body -->
-                <div class="modal-body">
-
-                    <div class="pos-balance-note p-2 rounded d-flex justify-content-between align-items-center ">
-                        <span class="pos-field-label mb-0">Cash in Hand</span>
-                        <span class="text-secondary">{{ $records->cash_in_hand }}</span>
+                <div class="modal-body pos-ws-body">
+                    <div class="pos-ws-detail-list">
+                        <div class="pos-ws-detail"><span><i class="bi bi-cash"></i>Cash in Hand</span><strong>{{ $records->cash_in_hand }}</strong></div>
+                        <div class="pos-ws-detail"><span><i class="bi bi-cart-check"></i>Total Sale Amount</span><strong>480.00</strong></div>
+                        <div class="pos-ws-detail"><span><i class="bi bi-credit-card"></i>Total Payment</span><strong>480.00</strong></div>
+                        <div class="pos-ws-detail"><span><i class="bi bi-coin"></i>Cash Payment</span><strong>480.00</strong></div>
+                        <div class="pos-ws-detail"><span><i class="bi bi-receipt-cutoff"></i>Total Expense</span><strong>480.00</strong></div>
                     </div>
-
-                    <div class="pos-balance-note p-2 rounded d-flex justify-content-between align-items-center">
-                        <span class="pos-field-label mb-0">Total Sale Amount</span>
-                        <span class="text-secondary">480.00</span>
+                    <div class="pos-ws-detail pos-ws-detail--total">
+                        <span><i class="bi bi-calculator"></i>Total Cash</span>
+                        <strong>{{ number_format($total, 2) }}</strong>
                     </div>
-
-                    <div class="pos-balance-note p-2 rounded d-flex justify-content-between align-items-center ">
-                        <span class="pos-field-label mb-0">Total Payment</span>
-                        <span class="text-secondary">480.00</span>
-                    </div>
-
-                    <div class="pos-balance-note p-2 rounded d-flex justify-content-between align-items-center">
-                        <span class="pos-field-label mb-0">Cash Payment</span>
-                        <span class="text-secondary">480.00</span>
-                    </div>
-
-                    <div class="pos-balance-note p-2 rounded d-flex justify-content-between align-items-center">
-                        <span class="pos-field-label mb-0">Total Expense</span>
-                        <span class="text-secondary">480.00</span>
-                    </div>
-
-                    <div class="pos-balance-note p-2 rounded d-flex justify-content-between align-items-center">
-                        <span class="mb-0 fw-bold">Total Cash</span>
-                        <span class="fw-bold">{{ number_format($total, 2) }}</span>
-                    </div>
-
                 </div>
 
-                <!-- Footer -->
-                <div class="modal-footer">
-
-                    <button type="button"
-                            class="pos-btn pos-btn--primary"
-                            data-bs-dismiss="modal"
-                            data-bs-toggle="modal"
-                            data-bs-target="#closeRegisterModal">
-
+                <div class="modal-footer pos-ws-footer">
+                    <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal"
+                            data-bs-toggle="modal" data-bs-target="#closeRegisterModal">
                         <i class="bi bi-lock me-1"></i>Cancel
-
                     </button>
-
                 </div>
 
             </div>
@@ -746,6 +821,33 @@
     function toggleCalc() {
         document.getElementById('calc-modal').classList.toggle('show');
     }
+
+    (() => {
+        const box = document.querySelector('#calc-modal .calc-box');
+        const handle = box?.querySelector('.calc-header');
+        if (!box || !handle) return;
+        let drag = null;
+        handle.addEventListener('pointerdown', (event) => {
+            if (event.target.closest('.calc-close')) return;
+            const rect = box.getBoundingClientRect();
+            drag = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+            box.style.position = 'fixed';
+            box.style.margin = '0';
+            box.style.left = `${rect.left}px`;
+            box.style.top = `${rect.top}px`;
+            handle.setPointerCapture(event.pointerId);
+        });
+        handle.addEventListener('pointermove', (event) => {
+            if (!drag) return;
+            const left = Math.max(0, Math.min(innerWidth - box.offsetWidth, event.clientX - drag.x));
+            const top = Math.max(0, Math.min(innerHeight - box.offsetHeight, event.clientY - drag.y));
+            box.style.left = `${left}px`;
+            box.style.top = `${top}px`;
+        });
+        const stopDrag = () => { drag = null; };
+        handle.addEventListener('pointerup', stopDrag);
+        handle.addEventListener('pointercancel', stopDrag);
+    })();
 
     let cur = '0',
         op = null,

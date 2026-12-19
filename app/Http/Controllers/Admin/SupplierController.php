@@ -38,10 +38,10 @@ class SupplierController extends Controller
                 ->addColumn('action', function ($row) {
                     return '
                     <div class="dropdown">
-                        <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" id="dropdownMenuButton' . $row->id . '" data-bs-toggle="dropdown" aria-expanded="false">
-                        ' . __('messages.actions') . '
+                        <button class="btn btn-sm row-action-toggle" type="button" id="dropdownMenuButton' . $row->id . '" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . __('messages.actions') . '" title="' . __('messages.actions') . '">
+                            <i class="bi bi-three-dots"></i>
                         </button>
-                        <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton' . $row->id . '">
+                        <ul class="dropdown-menu row-action-menu" aria-labelledby="dropdownMenuButton' . $row->id . '">
                             <li>
                                     <a class="dropdown-item" href="' . route('suppliers.edit', $row->id) . '" title="' . __('messages.edit') . '">
                                     <i class="bi bi-pencil-square me-2"></i>' . __('messages.edit') . '

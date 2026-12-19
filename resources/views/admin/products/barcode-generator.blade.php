@@ -1,428 +1,404 @@
 @extends('admin.layouts.master')
 @section('title', __('messages.barcode-generator'))
 @section('content')
-    <style>
-        /* ==========================================================
-           Barcode generator - built on layout-v2.css tokens
-           (same look as the Add product page)
-           All rules below apply on screen only, or are reset for print,
-           so the printed labels are not changed.
-           ========================================================== */
-        .pl-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 14px; margin-bottom: 1rem; }
-        .pl-card:hover { transform: none; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
-        .pl-card-h { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 1.25rem .9rem; border-bottom: 1px solid var(--border-color); }
-        .pl-card-h > div { min-width: 0; }
-        .pl-card-h h2 { font-size: 1rem; font-weight: 700; margin: 0; }
-        .pl-card-h p { margin: .15rem 0 0; font-size: .8rem; color: var(--text-muted); }
-        .pl-card-b { padding: 1.25rem; }
+<style>
+    /* Label studio — built on the same tokens/panels as the rest of the app.
+       All visual chrome is screen-only; print keeps the original label boxes. */
+    .bc { --muted: var(--text-muted); --line: var(--border-color); --accent: var(--brand); --accent-soft: var(--brand-soft); --accent-text: var(--brand-text); --paper: var(--card-bg); --wash: var(--bg-color) }
 
-        .pl-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1.25rem; }
-        .pl-head > div { min-width: 0; max-width: 100%; }
-        .pl-head h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; margin: 0 0 .35rem; overflow-wrap: anywhere; }
-        .pl-head nav { overflow-x: auto; scrollbar-width: none; }
-        .pl-head nav::-webkit-scrollbar { display: none; }
-        .pl-head .breadcrumb { font-size: .8rem; flex-wrap: nowrap; }
-        .pl-head .breadcrumb-item { white-space: nowrap; }
-        .pl-chip { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .25rem .45rem; max-width: 100%; padding: .35rem .75rem; border-radius: 999px; border: 1px solid var(--border-color); background: var(--card-bg); font-size: .78rem; color: var(--text-muted); }
-        .pl-chip b { color: var(--text-color); font-weight: 600; overflow-wrap: anywhere; }
+    .bc-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:1rem; margin-bottom:1.25rem }
+    .bc-eyebrow { color:var(--muted); font-size:.72rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase }
+    .bc-head h1 { font-size:1.55rem; font-weight:800; letter-spacing:-.03em; margin:.25rem 0 .4rem }
+    .bc-head .breadcrumb { margin:0; font-size:.82rem }
+    .bc-chip { display:inline-flex; align-items:center; gap:.5rem; padding:.4rem .8rem; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--muted); font-size:.82rem }
+    .bc-chip b { color:var(--accent-text); font-weight:650 }
 
-        .pl-form .form-control { height: 42px; }
-        .pl-count { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 .5rem; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
+    .bc-panel { overflow:visible; background:var(--paper); border:1px solid var(--line); border-radius:14px }
+    .bc-panel:hover { transform:none; box-shadow:0 1px 2px rgba(16,24,40,.05) }
+    .bc-panel-head { display:flex; align-items:center; gap:.75rem; padding:1rem 1.15rem; border-bottom:1px solid var(--line) }
+    .bc-panel-head > div { min-width:0 }
+    .bc-panel-head h2 { margin:0; font-size:.96rem; font-weight:750 }
+    .bc-panel-head p { margin:.15rem 0 0; color:var(--muted); font-size:.77rem }
+    .bc-panel-icon { width:36px; height:36px; flex:none; display:grid; place-items:center; border-radius:10px; background:var(--accent-soft); color:var(--accent-text); font-size:1rem }
+    .bc-panel-body { padding:1.15rem }
 
-        /* label style tiles */
-        .pl-style { cursor: pointer; background: var(--bg-color); transition: border-color .15s, background .15s; }
-        .pl-style:hover { border-color: var(--brand) !important; }
-        .pl-style.parent-active { border-color: var(--brand) !important; background: var(--brand-soft); color: var(--brand); }
-        .pl-style:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .bc-search { position:relative }
+    .bc-search-icon { position:absolute; left:0; top:0; width:2.5rem; height:44px; display:grid; place-items:center; padding:0; border:0; background:transparent; color:var(--muted); z-index:2 }
+    .bc-search-icon:hover { color:var(--accent-text) }
+    .bc-search .form-control { height:44px; padding-left:2.75rem; border-radius:10px }
+    .bc-results { max-height:320px; overflow-y:auto; margin-top:.35rem; background:var(--paper); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(16,24,40,.14) }
+    .bc-result { display:flex; align-items:center; gap:.7rem; padding:.6rem .8rem; cursor:pointer; border-bottom:1px solid var(--line) }
+    .bc-result:last-child { border-bottom:0 }
+    .bc-result:hover { background:var(--wash) }
+    .bc-result.is-selected { background:var(--accent-soft) }
+    .bc-result img { width:38px; height:38px; flex:none; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:var(--wash) }
+    .bc-result .txt { min-width:0; flex:1 }
+    .bc-result .txt strong { display:block; font-size:.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .bc-result .txt small { color:var(--muted); font-size:.74rem }
+    .bc-result > i { color:var(--accent-text) }
 
-        /* search results */
-        .pl-dropdown { max-height: 300px; overflow-y: auto; margin-top: .25rem; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 8px 24px rgba(16, 24, 40, .12); }
-        .pl-dropdown .suggestion-item { cursor: pointer; padding: .6rem .85rem; }
-        .pl-dropdown .suggestion-item:hover { background: var(--hover-bg); }
-        .pl-dropdown .suggestion-item:last-child { border-bottom: 0 !important; }
+    .bc-styles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem }
+    .bc-style { padding:.6rem; border:1px solid var(--line); border-radius:12px; background:var(--wash); text-align:center; cursor:pointer; transition:border-color .15s,background .15s,transform .15s }
+    .bc-style:hover { border-color:var(--accent); transform:translateY(-1px) }
+    .bc-style.is-active { border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 0 2px var(--accent-soft) }
+    .bc-style:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+    .bc-style-name { display:block; margin-top:.45rem; font-size:.75rem; font-weight:700 }
+    .bc-mock { height:52px; padding:4px; border-radius:7px; background:#fff; border:1px solid #d7d7d7; display:flex; flex-direction:column; justify-content:center; gap:3px; overflow:hidden }
+    .bc-mock i { display:block; height:4px; border-radius:2px; background:#333 }
+    .bc-mock i.short { width:45% } .bc-mock i.long { width:85% } .bc-mock i.bar { height:16px; width:100%; background:repeating-linear-gradient(90deg,#222 0 1px,transparent 1px 3px) }
+    .bc-mock.s1 { flex-direction:row; align-items:center; gap:5px }
+    .bc-mock.s1 > div:first-child { flex:1; display:grid; gap:3px }
+    .bc-mock.s1 > div:last-child { width:38%; height:100%; display:grid; align-content:center; gap:3px }
 
-        /* selected products */
-        .pl-item { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem .85rem; margin-bottom: .5rem; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-color); }
-        .pl-item:last-child { margin-bottom: 0; }
-        .pl-item__text { min-width: 0; overflow-wrap: anywhere; }
-        .pl-item__text small { color: var(--text-muted); }
-        .pl-empty { margin: 0; text-align: center; color: var(--text-muted); font-size: .88rem; padding: .5rem 0; }
+    .bc-count { display:inline-grid; place-items:center; min-width:28px; height:28px; padding:0 .55rem; border-radius:999px; background:var(--accent-soft); color:var(--accent-text); font-size:.82rem; font-weight:750; font-variant-numeric:tabular-nums }
+    .bc-actionbar { position:sticky; bottom:.75rem; z-index:20; box-shadow:0 10px 30px rgba(0,0,0,.14) }
+    .bc-actionbar .bc-panel-body { padding:.9rem 1rem }
+    .bc-actionbar .btn { min-height:42px; border-radius:10px; font-size:.84rem; font-weight:700 }
 
-        /* preview */
-        #labelsContainer:empty::before { content: attr(data-empty); flex: 0 0 100%; text-align: center; color: var(--text-muted); font-size: .88rem; padding: 1.5rem 0; }
+    .bc-selected { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:.7rem }
+    .bc-product { display:flex; align-items:center; gap:.7rem; padding:.65rem; border:1px solid var(--line); border-radius:12px; background:var(--wash) }
+    .bc-product img { width:44px; height:44px; flex:none; object-fit:cover; border-radius:9px; border:1px solid var(--line); background:var(--paper) }
+    .bc-product .txt { min-width:0; flex:1 }
+    .bc-product .txt strong { display:block; font-size:.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .bc-product .txt small { color:var(--muted); font-size:.74rem }
+    .bc-empty { grid-column:1/-1; padding:2.25rem 1rem; text-align:center; color:var(--muted); font-size:.86rem }
+    .bc-empty i { display:block; font-size:1.7rem; margin-bottom:.5rem; color:var(--accent-text) }
 
-        @media screen {
-            #previewBody { overflow-x: auto; }
-            #labelsContainer svg { max-width: 100%; height: auto; }
-        }
+    .bc-badge { padding:.25rem .6rem; border-radius:999px; background:var(--accent-soft); color:var(--accent-text); font-size:.74rem; font-weight:700; white-space:nowrap }
+    .bc-canvas { min-height:250px; padding:1rem; border-radius:12px; background-color:var(--wash); background-image:radial-gradient(var(--line) 1px,transparent 1px); background-size:16px 16px }
+    #labelsContainer:empty::before { content:attr(data-empty); display:block; padding:2.5rem 1rem; text-align:center; color:var(--muted); font-size:.86rem }
+    @media screen { #labelsContainer svg { max-width:100%; height:auto } }
 
-        /* printing: show only the labels, no card chrome */
-        @media print {
-            .bc .pl-card { border: 0; background: none; box-shadow: none; margin: 0; }
-            .bc .pl-card-b { padding: 0; }
-            #labelsContainer:empty::before { content: none; }
-        }
+    @media (max-width:991.98px) {
+        .bc { padding-bottom:6.5rem }
+        .bc-actionbar { position:fixed; left:0; right:0; bottom:0; margin:0; border-width:1px 0 0; border-radius:0 }
+        .bc-actionbar .bc-panel-body { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom,0px)) }
+        .bc-actionbar__count { flex:1 1 auto; display:flex; align-items:center; gap:.5rem; margin:0 }
+        .bc-actionbar__btns { flex:1 1 260px; display:flex !important; gap:.5rem }
+        .bc-actionbar__btns .btn { flex:1 1 0; min-width:0; padding:.5rem }
+    }
+    @media (max-width:575.98px) {
+        .bc-head h1 { font-size:1.3rem }
+        .bc-panel-head { padding:.85rem 1rem }
+        .bc-panel-body { padding:1rem }
+        .bc-selected { grid-template-columns:1fr }
+        #labelsContainer > [class*="col-"] { flex:0 0 100%; max-width:100% }
+    }
+    @media (prefers-reduced-motion:reduce) { .bc-style { transition:none } }
 
-        /* tablet and phone: actions pinned to the bottom of the screen */
-        @media screen and (max-width: 991.98px) {
-            .bc { padding-bottom: 6rem; }
+    /* Printing: strip all chrome, keep only the generated labels. */
+    @media print {
+        .bc .bc-panel { border:0; background:none; box-shadow:none; margin:0 }
+        .bc .bc-panel-head, .bc .bc-panel-body { padding:0 }
+        .bc .bc-canvas { background:none; padding:0; min-height:0 }
+        #labelsContainer:empty::before { content:none }
+    }
+</style>
 
-            .bc-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; margin: 0; border-radius: 0; border-width: 1px 0 0; box-shadow: 0 -4px 12px rgba(16, 24, 40, .08); }
-            .bc-actions .pl-card-b { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom, 0px)); }
-            .bc-actions__count { flex: none; display: flex; align-items: center; gap: .4rem; font-size: .88rem; font-weight: 600; white-space: nowrap; }
-            .bc-actions__btns { flex: 1 1 auto; min-width: 0; display: flex !important; gap: .5rem; }
-            .bc-actions__btns .btn { flex: 1 1 0; min-width: 0; min-height: 44px; white-space: nowrap; padding-left: .5rem; padding-right: .5rem; }
-        }
+<div class="container-fluid p-0 bc">
+    <header class="bc-head no-print">
+        <div>
+            <div class="bc-eyebrow">Products / Tools</div>
+            <h1>{{ $pageTitle }}</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    @foreach ($breadcrumbs as $breadcrumb)
+                        @if (!$breadcrumb['active'])
+                            <li class="breadcrumb-item"><a href="{{ $breadcrumb['url'] }}" class="text-decoration-none">{{ $breadcrumb['label'] }}</a></li>
+                        @else
+                            <li class="breadcrumb-item active text-muted" aria-current="page">{{ $breadcrumb['label'] }}</li>
+                        @endif
+                    @endforeach
+                </ol>
+            </nav>
+        </div>
+    </header>
 
-        @media screen and (max-width: 575.98px) {
-            .pl-head h1 { font-size: 1.25rem; }
-            .pl-card-h { padding: .85rem 1rem .75rem; }
-            .pl-card-b { padding: 1rem; }
-            .pl-dropdown { max-height: 45vh; }
-            .pl-dropdown .suggestion-item { padding: .8rem .85rem; }
-            .bc-selected { max-height: 40vh; overflow-y: auto; }
-            .pl-item .btn { min-width: 44px; min-height: 44px; }
-            /* one label per row on a phone so each one stays readable */
-            #labelsContainer > [class*="col-"] { flex: 0 0 100%; max-width: 100%; }
-        }
+    <div id="alertsContainer" class="no-print" aria-live="polite"></div>
+    <input type="hidden" id="siteName" value="{{ $siteName }}">
 
-        @media screen and (max-width: 359.98px) {
-            .bc-actions__btns .btn i { display: none; }
-        }
+    <div class="row g-3">
+        {{-- left: build --}}
+        <div class="col-xl-4 no-print">
+            <section class="bc-panel">
+                <div class="bc-panel-head">
+                    <span class="bc-panel-icon"><i class="bi bi-search"></i></span>
+                    <div class="flex-grow-1"><h2>Search products</h2><p>Add products by name or code</p></div>
+                </div>
+                <div class="bc-panel-body">
+                    <div class="bc-search">
+                        <button type="button" class="bc-search-icon" id="searchIconBtn" aria-label="Show products"><i class="bi bi-search"></i></button>
+                        <input type="text" class="form-control" id="searchInput" placeholder="Click to browse products, or type to filter..." autocomplete="off" aria-label="Search products">
+                        <div id="searchDropdown" class="bc-results w-100" style="display:none"></div>
+                    </div>
+                </div>
+            </section>
 
-        @media (prefers-reduced-motion: reduce) {
-            .pl-style { transition: none; }
-        }
-    </style>
+            <section class="bc-panel mt-3">
+                <div class="bc-panel-head">
+                    <span class="bc-panel-icon"><i class="bi bi-palette"></i></span>
+                    <div class="flex-grow-1"><h2>Label style</h2><p>Choose how each label is arranged</p></div>
+                </div>
+                <div class="bc-panel-body">
+                    <div class="bc-styles">
+                        <div class="bc-style is-active" data-style="1" role="button" tabindex="0">
+                            <div class="bc-mock s1"><div><i class="long"></i><i class="short"></i></div><div><i class="bar"></i></div></div>
+                            <span class="bc-style-name">Style 1</span>
+                        </div>
+                        <div class="bc-style" data-style="2" role="button" tabindex="0">
+                            <div class="bc-mock"><i class="long"></i><i class="bar"></i><i class="short"></i></div>
+                            <span class="bc-style-name">Style 2</span>
+                        </div>
+                        <div class="bc-style" data-style="3" role="button" tabindex="0">
+                            <div class="bc-mock"><i class="short"></i><i class="bar"></i><i class="long"></i></div>
+                            <span class="bc-style-name">Style 3</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-    <div class="container-fluid p-0 bc pl-form">
-
-        {{-- page head --}}
-        <div class="pl-head no-print">
-            <div>
-                <h1>{{ $pageTitle }}</h1>
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb mb-0">
-                        @foreach ($breadcrumbs as $breadcrumb)
-                            @if (!$breadcrumb['active'])
-                                <li class="breadcrumb-item">
-                                    <a href="{{ $breadcrumb['url'] }}" class="text-decoration-none">{{ $breadcrumb['label'] }}</a>
-                                </li>
-                            @else
-                                <li class="breadcrumb-item active text-muted" aria-current="page">{{ $breadcrumb['label'] }}</li>
-                            @endif
-                        @endforeach
-                    </ol>
-                </nav>
-            </div>
-            <span class="pl-chip">
-                <i class="bi bi-hdd-network"></i>
-                {{ __('messages.ip_address') }}: <b>{{ auth()->user()->ip_address }}</b>
-            </span>
+            <section class="bc-panel bc-actionbar mt-3">
+                <div class="bc-panel-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3 bc-actionbar__count">
+                        <span class="fw-semibold">Selected products</span>
+                        <span class="bc-count" id="selectedCount">0</span>
+                    </div>
+                    <div class="d-grid gap-2 bc-actionbar__btns">
+                        <button class="btn btn-primary" id="generateLabelsBtn"><i class="bi bi-arrow-repeat me-1"></i>Generate labels</button>
+                        <button class="btn btn-outline-custom" id="printBtn"><i class="bi bi-printer me-1"></i>Print selected</button>
+                        <button class="btn btn-light btn-sm" id="clearBtn"><i class="bi bi-x-circle me-1"></i>Clear selection</button>
+                    </div>
+                </div>
+            </section>
         </div>
 
-        <div id="alertsContainer" class="no-print" aria-live="polite"></div>
+        {{-- right: selection + preview --}}
+        <div class="col-xl-8">
+            <section class="bc-panel no-print">
+                <div class="bc-panel-head">
+                    <span class="bc-panel-icon"><i class="bi bi-check2-square"></i></span>
+                    <div class="flex-grow-1"><h2>Selected products</h2><p>Products queued for label printing</p></div>
+                    <span class="bc-count" id="selectedBadge">0</span>
+                </div>
+                <div class="bc-panel-body">
+                    <div id="selectedProductList" class="bc-selected"></div>
+                </div>
+            </section>
 
-        <input type="hidden" id="siteName" value="My Store">
-
-        <div class="row g-3">
-
-            {{-- left: find products, pick a style, act --}}
-            <div class="col-lg-4 no-print">
-
-                <section class="pl-card">
-                    <div class="pl-card-h">
-                        <div>
-                            <h2><i class="bi bi-search me-2"></i>Search Product</h2>
-                            <p>By code or name</p>
-                        </div>
+            <section class="bc-panel print-area mt-3" id="previewArea">
+                <div class="bc-panel-head no-print">
+                    <span class="bc-panel-icon"><i class="bi bi-eye"></i></span>
+                    <div class="flex-grow-1"><h2>Label preview</h2><p>Generated labels appear below</p></div>
+                    <span class="bc-badge" id="styleBadge">Style 1</span>
+                </div>
+                <div class="bc-panel-body" id="previewBody">
+                    <div class="bc-canvas">
+                        <div id="labelsContainer" class="row print-only g-3" data-empty="Choose products, then tap Generate labels to preview them here."></div>
                     </div>
-                    <div class="pl-card-b">
-                        <div class="position-relative">
-                            <input type="text" class="form-control" id="searchInput"
-                                   placeholder="Search by code or name..." autocomplete="off"
-                                   aria-label="Search Product">
-                            <div id="searchDropdown" class="pl-dropdown position-absolute w-100"
-                                 style="display: none; z-index: 1000; top: 100%;"></div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="pl-card">
-                    <div class="pl-card-h">
-                        <h2><i class="bi bi-palette me-2"></i>Label Style</h2>
-                    </div>
-                    <div class="pl-card-b">
-                        <div class="row g-2">
-                            <div class="col-4">
-                                <div class="border border-2 border-secondary p-2 text-center rounded style-option pl-style parent-active"
-                                     data-style="1" role="button" tabindex="0">
-                                    <i class="bi bi-card-image fs-3"></i>
-                                    <div class="small mt-1">Style 1</div>
-                                </div>
-                            </div>
-                            <div class="col-4">
-                                <div class="border border-2 border-secondary p-2 text-center rounded style-option pl-style"
-                                     data-style="2" role="button" tabindex="0">
-                                    <i class="bi bi-upc fs-3"></i>
-                                    <div class="small mt-1">Style 2</div>
-                                </div>
-                            </div>
-                            <div class="col-4">
-                                <div class="border border-2 border-secondary p-2 text-center rounded style-option pl-style"
-                                     data-style="3" role="button" tabindex="0">
-                                    <i class="bi bi-upc fs-3"></i>
-                                    <div class="small mt-1">Style 3</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {{-- actions (pinned to the bottom of the screen on phones and tablets) --}}
-                <section class="pl-card bc-actions">
-                    <div class="pl-card-b">
-                        <div class="d-flex justify-content-between align-items-center mb-3 bc-actions__count">
-                            <span class="fw-semibold">Selected</span>
-                            <span class="pl-count" id="selectedCount">0</span>
-                        </div>
-                        <div class="d-grid gap-2 bc-actions__btns">
-                            <button class="btn btn-primary fw-semibold" id="generateLabelsBtn">
-                                <i class="bi bi-arrow-repeat me-2"></i><span>Generate Labels</span>
-                            </button>
-                            <button class="btn btn-warning fw-semibold" id="printBtn">
-                                <i class="bi bi-printer me-2"></i><span>Print Selected</span>
-                            </button>
-                        </div>
-                    </div>
-                </section>
-            </div>
-
-            {{-- right: selection and preview --}}
-            <div class="col-lg-8">
-
-                <section class="pl-card no-print">
-                    <div class="pl-card-h">
-                        <h2><i class="bi bi-check2-square me-2"></i>Selected Products</h2>
-                    </div>
-                    <div class="pl-card-b">
-                        <div id="selectedProductList" class="bc-selected">
-                            <p class="pl-empty">No product selected</p>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="pl-card print-area" id="previewArea">
-                    <div class="pl-card-h d-print-none">
-                        <h2><i class="bi bi-eye me-2"></i>Label Preview</h2>
-                    </div>
-                    <div class="pl-card-b" id="previewBody">
-                        <div id="labelsContainer" class="row print-only" data-empty="Labels will appear here after you tap Generate Labels."></div>
-                    </div>
-                </section>
-
-            </div>
+                </div>
+            </section>
         </div>
     </div>
+</div>
 @endsection
+
 @push('scripts')
-    <script>
-        const products = @json($products);
-        let selectedProducts = [];
-        let currentStyle = '1';
-        const msgSelectProduct = @json(__('messages.please_select_product_you_want_print'));
-        const msgSelectProductFrist = @json(__('messages.select_product_frist'));
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const isCompact = () => window.matchMedia('(max-width: 991.98px)').matches;
+<script>
+    const products = @json($products);
+    let selectedProducts = [];
+    let currentStyle = '1';
 
-        // Escape text before putting it into HTML, so a product name with < or " cannot break the page
-        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[c]));
+    const msgSelectProduct = @json(__('messages.please_select_product_you_want_print'));
+    const msgSelectProductFrist = @json(__('messages.select_product_frist'));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isCompact = () => window.matchMedia('(max-width: 991.98px)').matches;
 
-        function scrollToEl(el) {
-            el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-        }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
 
-        function showError(message) {
-            $('#alertsContainer').html(`
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    ${message}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>`);
-            if (isCompact()) scrollToEl(document.getElementById('alertsContainer'));
-        }
+    const money = v => '$' + parseFloat(v || 0).toFixed(2);
 
-        /* ===== STYLE SELECTION ===== */
-        function chooseStyle(option) {
-            document.querySelectorAll('.style-option').forEach(o => {
-                o.classList.remove('parent-active');
-                o.classList.add('border-secondary');
-            });
-            option.classList.add('parent-active');
-            option.classList.remove('border-secondary');
-            currentStyle = option.dataset.style;
-        }
+    function scrollToEl(el) {
+        el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }
 
-        document.querySelectorAll('.style-option').forEach(option => {
-            option.addEventListener('click', () => chooseStyle(option));
-            option.addEventListener('keydown', e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    chooseStyle(option);
-                }
-            });
+    function showError(message) {
+        $('#alertsContainer').html(`
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                ${esc(message)}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>`);
+        if (isCompact()) scrollToEl(document.getElementById('alertsContainer'));
+    }
+
+    /* ===== STYLE TILES ===== */
+    function chooseStyle(option) {
+        document.querySelectorAll('.bc-style').forEach(o => o.classList.remove('is-active'));
+        option.classList.add('is-active');
+        currentStyle = option.dataset.style;
+        document.getElementById('styleBadge').textContent = 'Style ' + currentStyle;
+    }
+
+    document.querySelectorAll('.bc-style').forEach(option => {
+        option.addEventListener('click', () => chooseStyle(option));
+        option.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseStyle(option); }
+        });
+    });
+
+    /* ===== PRODUCT SEARCH ===== */
+    const searchInput = document.getElementById('searchInput');
+    const searchDropdown = document.getElementById('searchDropdown');
+
+    function renderSearchResults(term = '') {
+        term = term.trim().toLowerCase();
+
+        const results = products.filter(p => {
+            if (!term) return true;
+            return String(p.code || '').toLowerCase().includes(term) ||
+                   String(p.name || '').toLowerCase().includes(term);
         });
 
+        if (!results.length) {
+            searchDropdown.innerHTML = `<div class="p-3 text-center text-muted small">No products found</div>`;
+            searchDropdown.style.display = 'block';
+            return;
+        }
 
-        /* ===== SEARCH DROPDOWN ===== */
-        document.getElementById('searchInput').addEventListener('input', e => {
-            const term = e.target.value.trim().toLowerCase();
-            const dropdown = document.getElementById('searchDropdown');
+        searchDropdown.innerHTML = results.map(p => `
+            <div class="bc-result${selectedProducts.includes(p.id) ? ' is-selected' : ''}" data-id="${p.id}" role="button">
+                <img src="${esc(p.image_url)}" alt="" loading="lazy">
+                <div class="txt"><strong>${esc(p.name)}</strong><small>${esc(p.code)} · ${money(p.selling_price)}</small></div>
+                <i class="bi ${selectedProducts.includes(p.id) ? 'bi-check-circle-fill' : 'bi-plus-circle'}"></i>
+            </div>`).join('');
+        searchDropdown.style.display = 'block';
 
-            if (!term) { dropdown.style.display = 'none'; return; }
-
-            const results = products.filter(p =>
-                p.code.toLowerCase().includes(term) ||
-                p.name.toLowerCase().includes(term)
-            );
-
-            if (!results.length) {
-                dropdown.innerHTML = `<div class="p-3 text-center text-muted">No products</div>`;
-                dropdown.style.display = 'block';
-                return;
-            }
-
-            dropdown.innerHTML = results.map(p => `
-                <div class="border-bottom suggestion-item" data-id="${p.id}" role="button">
-                    <div class="fw-bold small">${esc(p.name)}</div>
-                    <div class="text-muted" style="font-size:12px;">${esc(p.code)} · $${esc(p.selling_price)}</div>
-                </div>
-            `).join('');
-
-            dropdown.style.display = 'block';
-
-            dropdown.querySelectorAll('[data-id]').forEach(item => {
-                item.addEventListener('click', function () {
-                    const id = parseInt(this.dataset.id);
-                    if (!selectedProducts.includes(id)) selectedProducts.push(id);
-                    renderSelectedProducts();
-                    document.getElementById('searchInput').value = '';
-                    dropdown.style.display = 'none';
-                });
+        searchDropdown.querySelectorAll('[data-id]').forEach(item => {
+            item.addEventListener('click', function () {
+                const id = parseInt(this.dataset.id, 10);
+                if (!selectedProducts.includes(id)) selectedProducts.push(id);
+                renderSelected();
+                searchInput.value = '';
+                searchDropdown.style.display = 'none';
             });
         });
+    }
 
-        document.addEventListener('click', e => {
-            if (!e.target.closest('#searchInput') &&
-                !e.target.closest('#searchDropdown')) {
-                document.getElementById('searchDropdown').style.display = 'none';
-            }
-        });
+    searchInput.addEventListener('focus', () => renderSearchResults(searchInput.value));
+    searchInput.addEventListener('click', () => renderSearchResults(searchInput.value));
+    searchInput.addEventListener('input', e => renderSearchResults(e.target.value));
 
-        /* ===== RENDER SELECTED PRODUCTS ===== */
-        function renderSelectedProducts() {
-            const container = document.getElementById('selectedProductList');
-            const selected = products.filter(p => selectedProducts.includes(p.id));
-            document.getElementById('selectedCount').innerText = selected.length;
+    document.getElementById('searchIconBtn').addEventListener('click', () => {
+        searchInput.focus();
+        renderSearchResults(searchInput.value);
+    });
 
-            if (!selected.length) {
-                container.innerHTML = `<p class="pl-empty">No product selected</p>`;
-                return;
-            }
+    document.addEventListener('click', e => {
+        if (!e.target.closest('#searchInput') &&
+            !e.target.closest('#searchIconBtn') &&
+            !e.target.closest('#searchDropdown')) {
+            searchDropdown.style.display = 'none';
+        }
+    });
 
-            container.innerHTML = selected.map(p => `
-                <div class="pl-item">
-                    <div class="pl-item__text">
-                        <div class="fw-bold">${esc(p.name)}</div>
-                        <small>${esc(p.code)}</small>
-                    </div>
+    /* ===== SELECTED PRODUCTS ===== */
+    function renderSelected() {
+        const selected = products.filter(p => selectedProducts.includes(p.id));
+        const count = selected.length;
 
-                    <button class="btn btn-sm btn-outline-danger flex-shrink-0" onclick="removeProduct(${p.id})" aria-label="Remove ${esc(p.name)}">
-                        <i class="bi bi-x"></i>
-                    </button>
-                </div>
-            `).join('');
+        document.getElementById('selectedCount').textContent = count;
+        document.getElementById('selectedBadge').textContent = count;
+
+        const container = document.getElementById('selectedProductList');
+        if (!count) {
+            container.innerHTML = `<div class="bc-empty"><i class="bi bi-inbox"></i>No products selected yet</div>`;
+            return;
         }
 
-        function removeProduct(id) {
-            selectedProducts = selectedProducts.filter(pid => pid !== id);
+        container.innerHTML = selected.map(p => `
+            <div class="bc-product">
+                <img src="${esc(p.image_url)}" alt="" loading="lazy">
+                <div class="txt"><strong>${esc(p.name)}</strong><small>${esc(p.code)} · ${money(p.selling_price)}</small></div>
+                <button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0 remove-product" data-id="${p.id}" aria-label="Remove ${esc(p.name)}"><i class="bi bi-x"></i></button>
+            </div>`).join('');
+    }
 
-            renderSelectedProducts();
-        }
+    document.getElementById('selectedProductList').addEventListener('click', e => {
+        const btn = e.target.closest('.remove-product');
+        if (!btn) return;
+        const id = parseInt(btn.dataset.id, 10);
+        selectedProducts = selectedProducts.filter(pid => pid !== id);
+        renderSelected();
+    });
 
-        /* ================= GENERATE LABELS ================= */
-        document.getElementById('generateLabelsBtn').addEventListener('click', () => {
-            if (!selectedProducts.length) {
-                showError(msgSelectProductFrist);
-                return;
+    document.getElementById('clearBtn').addEventListener('click', () => {
+        selectedProducts = [];
+        renderSelected();
+        document.getElementById('labelsContainer').innerHTML = '';
+    });
+
+    renderSelected();
+
+    /* ===== GENERATE LABELS ===== */
+    document.getElementById('generateLabelsBtn').addEventListener('click', () => {
+        if (!selectedProducts.length) { showError(msgSelectProductFrist); return; }
+
+        $('#alertsContainer').empty();
+        const container = document.getElementById('labelsContainer');
+        container.innerHTML = '';
+
+        const selected = products.filter(p => selectedProducts.includes(p.id));
+        const siteName = document.getElementById('siteName').value || 'My Store';
+
+        selected.forEach(p => {
+            const barcodeId = `barcode-${p.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+            let colClass = 'col-6 mb-3';
+            let innerHtml = '';
+
+            if (currentStyle === '1') {
+                colClass = 'col-12 mb-3';
+                innerHtml = `
+                    <div class="label-box label-box-s1">
+                        <div class="s1-left">
+                            <div class="s1-name">${esc(p.name)}</div>
+                            <div class="s1-price">${money(p.selling_price)}</div>
+                            <div class="s1-store">${esc(siteName)}</div>
+                        </div>
+                        <div class="s1-right">
+                            <svg id="${barcodeId}"></svg>
+                            <div class="s1-code">${esc(p.code || '')}</div>
+                        </div>
+                    </div>`;
             }
 
-            $('#alertsContainer').empty();
+            if (currentStyle === '2') {
+                colClass = 'col-6 mb-3';
+                innerHtml = `
+                    <div class="label-box label-box-s2">
+                        <div class="s2-top"><span class="s2-name">${esc(p.name)}</span><span class="s2-price">${money(p.selling_price)}</span></div>
+                        <div class="s2-barcode"><svg id="${barcodeId}"></svg></div>
+                        <div class="s2-bottom"><span class="s2-store">${esc(siteName)}</span><span class="s2-code">${esc(p.code || '')}</span></div>
+                    </div>`;
+            }
 
-            const container = document.getElementById('labelsContainer');
-            container.innerHTML = '';
+            if (currentStyle === '3') {
+                colClass = 'col-4 mb-3';
+                innerHtml = `
+                    <div class="label-box label-box-s3">
+                        <div class="s3-header">${esc(siteName)}</div>
+                        <div class="s3-barcode"><svg id="${barcodeId}"></svg></div>
+                        <div class="s3-name">${esc(p.name)}</div>
+                        <div class="s3-price">${money(p.selling_price)}</div>
+                    </div>`;
+            }
 
-            const selected = products.filter(p => selectedProducts.includes(p.id));
-            const siteName = document.getElementById('siteName').value || 'My Store';
+            const colDiv = document.createElement('div');
+            colDiv.className = colClass;
+            colDiv.innerHTML = innerHtml;
+            container.appendChild(colDiv);
 
-            selected.forEach(p => {
-                const barcodeId = `barcode-${p.id}-${Date.now()}`;
-                let colClass = 'col-6 mb-3';
-                let innerHtml = '';
-
-                if (currentStyle === '1') {
-                    colClass = 'col-12 mb-3';
-                    innerHtml = `
-                        <div class="label-box label-box-s1">
-                            <div class="s1-left">
-                                <div class="s1-name">${esc(p.name)}</div>
-                                <div class="s1-price">$${parseFloat(p.selling_price || 0).toFixed(2)}</div>
-                                <div class="s1-store">${esc(siteName)}</div>
-                            </div>
-                            <div class="s1-right">
-                                <svg id="${barcodeId}"></svg>
-                                <div class="s1-code">${esc(p.code || '')}</div>
-                            </div>
-                        </div>`;
-                }
-
-                if (currentStyle === '2') {
-                    colClass = 'col-6 mb-3';
-                    innerHtml = `
-                        <div class="label-box label-box-s2">
-                            <div class="s2-top">
-                                <span class="s2-name">${esc(p.name)}</span>
-                                <span class="s2-price">$${parseFloat(p.selling_price || 0).toFixed(2)}</span>
-                            </div>
-                            <div class="s2-barcode">
-                                <svg id="${barcodeId}"></svg>
-                            </div>
-                            <div class="s2-bottom">
-                                <span class="s2-store">${esc(siteName)}</span>
-                                <span class="s2-code">${esc(p.code || '')}</span>
-                            </div>
-                        </div>`;
-                }
-
-                if (currentStyle === '3') {
-                    colClass = 'col-4 mb-3';
-                    innerHtml = `
-                        <div class="label-box label-box-s3">
-                            <div class="s3-header">${esc(siteName)}</div>
-                            <div class="s3-barcode">
-                                <svg id="${barcodeId}"></svg>
-                            </div>
-                            <div class="s3-name">${esc(p.name)}</div>
-                            <div class="s3-price">$${parseFloat(p.selling_price || 0).toFixed(2)}</div>
-                        </div>`;
-                }
-
-                const colDiv = document.createElement('div');
-                colDiv.className = colClass;
-                colDiv.innerHTML = innerHtml;
-                container.appendChild(colDiv);
-
+            if (p.code) {
                 JsBarcode(`#${barcodeId}`, p.code, {
                     format: 'CODE128',
                     width: currentStyle === '3' ? 1.4 : 2,
@@ -431,21 +407,16 @@
                     fontSize: 11,
                     margin: 4
                 });
-            });
-
-            // On a phone the preview sits below the fold, so bring it into view
-            if (isCompact()) scrollToEl(document.getElementById('previewArea'));
-        });
-
-
-        /* ===== PRINT ===== */
-        document.getElementById('printBtn').addEventListener('click', () => {
-            if (!selectedProducts.length) {
-                showError(msgSelectProduct);
-                return;
             }
-            window.print();
         });
 
-    </script>
+        if (isCompact()) scrollToEl(document.getElementById('previewArea'));
+    });
+
+    /* ===== PRINT ===== */
+    document.getElementById('printBtn').addEventListener('click', () => {
+        if (!selectedProducts.length) { showError(msgSelectProduct); return; }
+        window.print();
+    });
+</script>
 @endpush

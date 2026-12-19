@@ -396,16 +396,23 @@ class ProductController extends Controller
             })
             ->select('id', 'code', 'name', 'image', 'selling_price')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(function ($product) {
+                $product->image_url = $product->image
+                    ? Storage::url($product->image)
+                    : asset('placeholder.svg');
 
+                return $product;
+            });
 
-        // die($products);
+        $shop = \App\Models\Shop::first();
 
         return view('admin.products.barcode-generator', [
             'pageTitle' => __('messages.barcode-generator'),
             'heading' => __('messages.barcode-generator'),
             'description' => __('messages.dashboard_welcome'),
             'products' => $products,
+            'siteName' => $shop->name_shop ?? config('app.name'),
             'breadcrumbs' => [
                 [
                     'label' => __('messages.products'),
@@ -425,9 +432,25 @@ class ProductController extends Controller
 
     public function adjustment(Request $request)
     {
+        $products = Products::orderBy('name')->get(['id', 'name', 'code', 'image', 'stock_quantity'])
+            ->map(function ($product) {
+                $product->image_url = $product->image
+                    ? Storage::url($product->image)
+                    : asset('placeholder.svg');
+
+                return $product;
+            });
+
+        $stockStats = [
+            'products' => Products::count(),
+            'stock' => (int) Products::sum('stock_quantity'),
+            'low' => Products::where('stock_quantity', '<=', 10)->count(),
+        ];
+
         return view('admin.products.adjustment', [
-            'products' => Products::orderBy('name')->get(['id', 'name', 'code', 'stock_quantity']),
+            'products' => $products,
             'adjustments' => DB::table('stock_adjustments')->orderByDesc('id')->paginate(20),
+            'stockStats' => $stockStats,
             'pageTitle' => __('messages.add_adjustment'),
             'heading' => __('messages.add_adjustment'),
             'description' => __('messages.dashboard_welcome'),

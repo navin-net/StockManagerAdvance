@@ -1,168 +1,36 @@
 @extends('admin.layouts.master')
 @section('title', __('messages.customers_list'))
 @section('content')
-
-    <div class="row align-items-center mb-4">
-        <div class="col-md-6">
-            <div class="pagetitle">
-                <h1 class="h3 fw-bold mb-2">{{ $pageTitle }}</h1>
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb mb-0">
-                        @foreach ($breadcrumbs as $breadcrumb)
-                            @if (!$breadcrumb['active'])
-                                <li class="breadcrumb-item">
-                                    <a href="{{ $breadcrumb['url'] }}" class="text-decoration-none">
-                                        {{ $breadcrumb['label'] }}
-                                    </a>
-                                </li>
-                            @else
-                                <li class="breadcrumb-item active text-muted" aria-current="page">
-                                    {{ $breadcrumb['label'] }}
-                                </li>
-                            @endif
-                        @endforeach
-                    </ol>
-                </nav>
-            </div>
+<style>
+    .contact-create{--cc-line:var(--border-color);--cc-muted:var(--text-muted)}.cc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:1.3rem}.cc-eyebrow{color:var(--cc-muted);font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.cc-head h1{font-size:1.55rem;font-weight:800;letter-spacing:-.03em;margin:.25rem 0 .4rem}.cc-ip{color:var(--cc-muted);font-size:.8rem;text-align:right}.cc-ip b{display:block;color:var(--text-color);font-size:.9rem}
+    .cc-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}.cc-card{overflow:hidden;background:var(--card-bg);border:1px solid var(--cc-line);border-radius:14px}.cc-card-head{display:flex;align-items:center;gap:.75rem;padding:1rem 1.15rem;border-bottom:1px solid var(--cc-line)}.cc-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--brand-soft);color:var(--brand-text)}.cc-card-head h2{margin:0;font-size:.98rem;font-weight:750}.cc-card-head p{margin:.15rem 0 0;color:var(--cc-muted);font-size:.77rem}.cc-body{padding:1.15rem}.cc-fields{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}.cc-field label{font-size:.8rem;font-weight:650;margin-bottom:.4rem}.cc-field .form-control{min-height:42px;border-radius:9px}.cc-field textarea.form-control{min-height:100px;resize:vertical;padding:.75rem;line-height:1.5}.cc-field .invalid-feedback{display:block}.cc-span{grid-column:1/-1}
+    .cc-actionbar{position:sticky;bottom:.75rem;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:1rem;padding:.9rem 1rem;border:1px solid var(--cc-line);border-radius:14px;background:var(--card-bg);box-shadow:0 10px 30px rgba(0,0,0,.16)}.cc-hint{color:var(--cc-muted);font-size:.82rem}.cc-actions{display:flex;align-items:center;gap:.65rem;margin-left:auto}.cc-actions .btn{min-height:42px;padding:.55rem 1rem;border-radius:10px;font-size:.84rem;font-weight:700;transition:transform .15s,box-shadow .15s,background .15s}.cc-actions .cc-cancel{border:1px solid var(--cc-line);background:transparent;color:var(--text-muted)}.cc-actions .cc-cancel:hover{border-color:var(--cc-line);background:var(--bg-color);color:var(--text-color)}.cc-actions .cc-submit{box-shadow:0 5px 14px rgba(var(--brand-rgb),.22)}.cc-actions .cc-submit:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(var(--brand-rgb),.3)}.cc-actions .btn:focus-visible{outline:3px solid rgba(var(--brand-rgb),.3);outline-offset:2px}
+    @media(max-width:767.98px){.cc-grid{grid-template-columns:1fr}.cc-head{align-items:flex-start;flex-direction:column}.cc-ip{display:none}}@media(max-width:575.98px){.cc-fields{grid-template-columns:1fr}.cc-span{grid-column:auto}.cc-actionbar{position:static;align-items:flex-start;flex-direction:column}.cc-actions{width:100%;margin:0}.cc-actions>*{flex:1}}
+</style>
+<div class="container-fluid py-4 contact-create">
+    <header class="cc-head"><div><div class="cc-eyebrow">Business contacts</div><h1>{{ $pageTitle }}</h1><nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
+        @foreach ($breadcrumbs as $breadcrumb)
+            @if (!$breadcrumb['active'])<li class="breadcrumb-item"><a href="{{ $breadcrumb['url'] }}" class="text-decoration-none">{{ $breadcrumb['label'] }}</a></li>@else<li class="breadcrumb-item active text-muted" aria-current="page">{{ $breadcrumb['label'] }}</li>@endif
+        @endforeach
+    </ol></nav></div></header>
+    @if(session('success'))<div class="alert alert-success alert-dismissible fade show" role="alert">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>@endif
+    <form method="POST" action="{{ route('customers.store') }}" enctype="multipart/form-data">@csrf
+        <div class="cc-grid">
+            <section class="cc-card"><div class="cc-card-head"><span class="cc-icon"><i class="bi bi-person-lines-fill"></i></span><div><h2>Contact details</h2><p>Customer name and ways to reach them.</p></div></div><div class="cc-body"><div class="cc-fields">
+                <div class="cc-field"><label for="name">{{ __('messages.name') }}</label><input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" required>@error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                <div class="cc-field"><label for="email">{{ __('messages.email') }}</label><input type="email" name="email" id="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" required>@error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                <div class="cc-field cc-span"><label for="phone">{{ __('messages.phone') }}</label><input type="phone" name="phone" id="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" required>@error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            </div></div></section>
+            <section class="cc-card"><div class="cc-card-head"><span class="cc-icon"><i class="bi bi-geo-alt"></i></span><div><h2>Location &amp; notes</h2><p>Keep the customer’s address and reference details.</p></div></div><div class="cc-body"><div class="cc-fields">
+                <div class="cc-field cc-span"><label for="address">{{ __('messages.address') }}</label><input type="text" name="address" id="address" class="form-control @error('address') is-invalid @enderror" value="{{ old('address') }}" required>@error('address')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                <div class="cc-field"><label for="city">{{ __('messages.city') }}</label><input type="text" name="city" id="city" class="form-control @error('city') is-invalid @enderror" value="{{ old('city') }}" required>@error('city')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                <div class="cc-field"><label for="number_of_houses">{{ __('messages.number_of_houses') }}</label><input type="text" name="number_of_houses" id="number_of_houses" class="form-control @error('number_of_houses') is-invalid @enderror" value="{{ old('number_of_houses') }}" required>@error('number_of_houses')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                <div class="cc-field"><label for="street">{{ __('messages.street') }}</label><input type="text" name="street" id="street" class="form-control @error('street') is-invalid @enderror" value="{{ old('street') }}" required>@error('street')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                <div class="cc-field"><label for="logo">{{ __('messages.logo') }}</label><input type="file" name="logo" id="logo" class="form-control @error('logo') is-invalid @enderror">@error('logo')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                <div class="cc-field cc-span"><label for="note">{{ __('messages.note') }}</label><textarea name="note" id="note" class="form-control @error('note') is-invalid @enderror" required>{{ old('note') }}</textarea>@error('note')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            </div></div></section>
         </div>
-        <div class="col-md-6 text-md-end mt-3 mt-md-0">
-            <small class="text-muted fw-semibold">
-                {{ __('messages.ip_address') }}:
-            </small>
-            <span class="fw-semibold text-primary">
-                {{ auth()->user()->ip_address }}
-            </span>
-        </div>
-    </div>
-
-
-
-
-
-    <div class="row">
-        <div class="col-12">
-            @if (session('success'))
-                <div class="alert alert-success">{{ session('success') }}</div>
-            @endif
-
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('customers.store') }}" enctype="multipart/form-data">
-                        @csrf
-
-                        <div class="row">
-                            {{-- Name --}}
-                            <div class="col-md-6 mb-3">
-                                <label for="name" class="form-label">{{ __('messages.name') }}</label>
-                                <input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror"
-                                       value="{{ old('name') }}" required>
-                                @error('name')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                            {{-- Email --}}
-                            <div class="col-md-6 mb-3">
-                                <label for="email" class="form-label">{{ __('messages.email') }}</label>
-                                <input type="email" name="email" id="email" class="form-control @error('email') is-invalid @enderror"
-                                       value="{{ old('email') }}" required>
-                                @error('email')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-                            <!-- customers -->
-{{--                            <div class="col-md-6 mb-3">--}}
-{{--                                <label for="warehouse_id" class="form-label">{{ __('messages.warehouse') }}</label>--}}
-{{--                                <select name="warehouse_id" id="warehouse_id" class="form-select @error('warehouse_id') is-invalid @enderror" required>--}}
-{{--                                    <option value="">{{ __('messages.select_warehouse') }}</option>--}}
-{{--                                    @foreach ($warehouse as $warehouse)--}}
-{{--                                        <option value="{{ $warehouse->id }}" {{ old('warehouse_id') == $warehouse->id ? 'selected' : '' }}>--}}
-{{--                                            {{ $warehouse->name }}--}}
-{{--                                        </option>--}}
-{{--                                    @endforeach--}}
-{{--                                </select>--}}
-{{--                                @error('warehouse_id')--}}
-{{--                                <div class="invalid-feedback">{{ $message }}</div>--}}
-{{--                                @enderror--}}
-{{--                            </div>--}}
-
-                            <div class="col-md-6 mb-3">
-                                <label for="phone" class="form-label">{{ __('messages.phone') }}</label>
-                                <input type="phone" name="phone" id="phone" class="form-control @error('phone') is-invalid @enderror"
-                                       value="{{ old('phone') }}" required>
-                                @error('phone')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-
-                            <div class="col-md-6 mb-3">
-                                <label for="address" class="form-label">{{ __('messages.address') }}</label>
-                                <input type="text" name="address" id="address" class="form-control @error('address') is-invalid @enderror"
-                                       value="{{ old('address') }}" required>
-                                @error('address')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-                            <div class="col-md-6 mb-3">
-                                <label for="city" class="form-label">{{ __('messages.city') }}</label>
-                                <input type="text" name="city" id="city" class="form-control @error('city') is-invalid @enderror"
-                                       value="{{ old('city') }}" required>
-                                @error('city')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-                            <div class="col-md-6 mb-3">
-                                <label for="number_of_houses" class="form-label">{{ __('messages.number_of_houses') }}</label>
-                                <input type="text" name="number_of_houses" id="number_of_houses" class="form-control @error('number_of_houses') is-invalid @enderror"
-                                       value="{{ old('number_of_houses') }}" required>
-                                @error('number_of_houses')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="street" class="form-label">{{ __('messages.street') }}</label>
-                                <input type="text" name="street" id="street" class="form-control @error('street') is-invalid @enderror"
-                                       value="{{ old('street') }}" required>
-                                @error('street')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="logo" class="form-label">{{ __('messages.logo') }}</label>
-                                <input type="file" name="logo" id="logo" class="form-control @error('logo') is-invalid @enderror"
-                                       value="{{ old('logo') }}" >
-                                @error('logo')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-                            <div class="col-md-12 mb-3">
-                                <label for="note" class="form-label">{{ __('messages.note') }}</label>
-                                <textarea name="note" id="note" class="form-control @error('note') is-invalid @enderror"
-                                          required>{{ old('note') }}</textarea>
-                                @error('note')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-
-
-                            {{-- Buttons --}}
-                            <div class="mb-3 mt-2">
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="bi bi-save"></i> {{ __('messages.submit') }}
-                                </button>
-                                <a href="{{ route('customers.index') }}" class="btn btn-secondary">
-                                    <i class="bi bi-x-circle"></i> {{ __('messages.cancel') }}
-                                </a>
-                            </div>
-                        </div> {{-- .row --}}
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
+        <div class="cc-actionbar"><span class="cc-hint"><i class="bi bi-info-circle me-1"></i>Review the customer contact and address details before saving.</span><div class="cc-actions"><a href="{{ route('customers.index') }}" class="btn cc-cancel"><i class="bi bi-arrow-left me-1"></i>{{ __('messages.cancel') }}</a><button type="submit" class="btn btn-primary cc-submit"><i class="bi bi-person-plus me-1"></i>{{ __('messages.submit') }}</button></div></div>
+    </form>
+</div>
 @endsection

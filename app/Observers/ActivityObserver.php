@@ -42,7 +42,7 @@ class ActivityObserver
         if ($model instanceof User) return ['user', $model->name, 'users.index', []];
         if ($model instanceof Companies) {
             $group = (int) $model->group_id;
-            [$type, $route] = match ($group) { 2 => ['biller', 'billers.edit'], 4 => ['customer', 'customers.edit'], 5 => ['supplier', 'suppliers.edit'], default => ['company', 'admin.dashboard'] };
+            [$type, $route] = match ($group) { 3 => ['biller', 'billers.edit'], 4 => ['customer', 'customers.edit'], 5 => ['supplier', 'suppliers.edit'], default => ['company', 'admin.dashboard'] };
             return [$type, $model->name, $route, $route === 'admin.dashboard' ? [] : $model->id];
         }
         if ($model instanceof Payment) {

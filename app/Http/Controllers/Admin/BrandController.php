@@ -17,13 +17,22 @@ class BrandController extends Controller
             return DataTables::of($data)
                 ->addColumn('action', function ($row) {
                 return '
-                    <div class="d-flex justify-content-center gap-2">
-                        <button class="btn btn-sm btn-primary editBrandBtn action-btn" data-id="' . $row->id . '">
-                            <i class="bi bi-pencil"></i>
+                    <div class="dropdown">
+                        <button class="btn btn-sm row-action-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . __('messages.actions') . '" title="' . __('messages.actions') . '">
+                            <i class="bi bi-three-dots"></i>
                         </button>
-                        <button class="btn btn-sm btn-danger deleteBrandBtn action-btn" data-id="' . $row->id . '">
-                            <i class="bi bi-trash"></i>
-                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end row-action-menu">
+                            <li>
+                                <button type="button" class="dropdown-item editBrandBtn" data-id="' . $row->id . '">
+                                    <i class="bi bi-pencil-square me-2"></i>' . __('messages.edit') . '
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item text-danger deleteBrandBtn" data-id="' . $row->id . '">
+                                    <i class="bi bi-trash me-2"></i>' . __('messages.delete') . '
+                                </button>
+                            </li>
+                        </ul>
                     </div>
                 ';
 

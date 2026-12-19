@@ -41,6 +41,8 @@
         .pl-form .form-label { font-weight: 600; font-size: .84rem; margin-bottom: .35rem; }
         .pl-form .form-control, .pl-form .form-select { height: 42px; }
         .pl-form textarea.form-control { height: auto; }
+        .pl-form #description { min-height: 150px; resize: vertical; padding: .8rem .9rem; line-height: 1.55; border-radius: 10px; }
+        .pl-form #description:focus { border-color: var(--brand); box-shadow: 0 0 0 .2rem rgba(var(--brand-rgb), .16); }
         .pl-form .req { color: #E5484D; }
         /* errors also show for inputs wrapped in an input-group */
         .invalid-feedback:not(:empty) { display: block; }
@@ -73,6 +75,10 @@
         .pl-sticky { position: sticky; top: calc(var(--header-height) + 1rem); }
         .pl-sticky .pl-card { margin-bottom: 0; }
 
+        .pl-actionbar { position: sticky; bottom: .75rem; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding: .9rem 1rem; border: 1px solid var(--border-color); border-radius: 14px; background: var(--card-bg); box-shadow: 0 10px 30px rgba(0,0,0,.16); }
+        .pl-action-hint { color: var(--text-muted); font-size: .82rem; }
+        @media (max-width: 575.98px) { .pl-actionbar { position: static; flex-wrap: wrap; } .pl-action-hint { flex-basis: 100%; } }
+
         @media (max-width: 991.98px) { .pl-sticky { position: static; } }
     </style>
 
@@ -96,10 +102,6 @@
                     </ol>
                 </nav>
             </div>
-            <span class="pl-chip">
-                <i class="bi bi-hdd-network"></i>
-                {{ __('messages.ip_address') }}: <b>{{ auth()->user()->ip_address }}</b>
-            </span>
         </div>
 
         <div id="formError" class="alert alert-danger d-none" role="alert"></div>
@@ -266,17 +268,16 @@
                                 <div class="pl-gallery" id="galleryPreview"></div>
                                 <div class="invalid-feedback" id="image_review_error"></div>
 
-                                <div class="d-grid gap-2 mt-4">
-                                    <button type="submit" class="btn btn-primary btn-lg fs-6" id="submitBtn">
-                                        <i class="bi bi-save me-1"></i>{{ __('messages.submit') }}
-                                    </button>
-                                    <a href="{{ route('products.index') }}" class="btn btn-outline-custom">
-                                        <i class="bi bi-x-circle me-1"></i>{{ __('messages.cancel') }}
-                                    </a>
-                                </div>
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+            <div class="pl-actionbar">
+                <span class="pl-action-hint"><i class="bi bi-info-circle me-1"></i>Review product details, pricing, and images before submitting.</span>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <a href="{{ route('products.index') }}" class="btn btn-outline-custom">{{ __('messages.cancel') }}</a>
+                    <button type="submit" class="btn btn-primary px-4" id="submitBtn"><i class="bi bi-check2 me-1"></i>{{ __('messages.submit') }}</button>
                 </div>
             </div>
         </form>

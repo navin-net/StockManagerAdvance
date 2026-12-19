@@ -117,13 +117,6 @@
                     </ol>
                 </nav> --}}
             </div>
-            <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                <span class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill ">
-                    {{-- <i class="bi bi-hdd-network text-muted"></i> --}}
-                    {{-- <span class="text-muted fw-semibold">{{ __('messages.ip_address') }}:</span> --}}
-                    {{-- <span class="fw-semibold text-brand">{{ $cashier->ip_address }}</span> --}}
-                </span>
-            </div>
         </div>
 
         {{-- ========================= OPEN REGISTER ========================= --}}
@@ -152,10 +145,6 @@
                                         <div>
                                             <i class="bi bi-person-badge"></i>
                                             <span><small>Cashier</small><b>{{ $cashier->name }}</b></span>
-                                        </div>
-                                        <div>
-                                            <i class="bi bi-shield-check"></i>
-                                            <span><small>{{ __('messages.ip_address') }}</small><b>{{ $cashier->ip_address }}</b></span>
                                         </div>
                                     </div>
                                 </div>

@@ -248,7 +248,6 @@
                     </ol>
                 </nav>
             </div>
-            <span class="pf-ip"><i class="bi bi-hdd-network"></i>{{ __('messages.ip_address') }}: <b>{{ auth()->user()->ip_address }}</b></span>
         </div>
 
         @if (session('success'))

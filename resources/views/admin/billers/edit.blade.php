@@ -26,14 +26,6 @@
                 </nav>
             </div>
         </div>
-        <div class="col-md-6 text-md-end mt-3 mt-md-0">
-            <small class="text-muted fw-semibold">
-                {{ __('messages.ip_address') }}:
-            </small>
-            <span class="fw-semibold text-primary">
-                {{ auth()->user()->ip_address }}
-            </span>
-        </div>
     </div>
 
 
@@ -45,7 +37,7 @@
                         {{-- <h5 class="card-title mb-3">{{ __('messages.edit_biller') }}</h5> --}}
                         <div id="alertsContainer" class="mb-4"></div>
 
-                        <form id="billerForm" action="{{ route('billers.update', $biller->id) }}" method="POST">
+                        <form id="billerForm" action="{{ route('billers.update', $biller->id) }}" method="POST" enctype="multipart/form-data">
                             @csrf
                             @method('PUT')
                             <div class="row">

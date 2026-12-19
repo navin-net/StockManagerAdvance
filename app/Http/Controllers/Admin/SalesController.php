@@ -88,7 +88,7 @@ class SalesController extends Controller
         ];
         $products = Products::select('id', 'name', 'code', 'stock_quantity', 'selling_price')->get();
         $customers = \App\Models\Companies::where('group_id', 4)->orderBy('name')->get(['id', 'name']);
-        $billers = \App\Models\Companies::where('group_id', 2)->orderBy('name')->get(['id', 'name']);
+        $billers = \App\Models\Companies::where('group_id', 3)->orderBy('name')->get(['id', 'name']);
         return view('admin.sales.create', compact('pageTitle', 'breadcrumbs', 'products', 'customers', 'billers'));
     }
 
@@ -316,7 +316,7 @@ class SalesController extends Controller
     {
         $data = $request->validate([
             'customer_id' => ['nullable', \Illuminate\Validation\Rule::exists('companies', 'id')->where('group_id', 4)],
-            'biller_id' => ['nullable', \Illuminate\Validation\Rule::exists('companies', 'id')->where('group_id', 2)],
+            'biller_id' => ['nullable', \Illuminate\Validation\Rule::exists('companies', 'id')->where('group_id', 3)],
             'payment_amount' => 'nullable|numeric|min:0|max:99999999.99',
             'payment_method' => 'nullable|in:cash,qr',
             'status' => 'required|in:pending,completed,cancelled',

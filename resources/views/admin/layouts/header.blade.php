@@ -2,6 +2,7 @@
     $isPosPage = request()->is('admin/pos*');
     $hdUser = Auth::user();
     $hdAvatar = $hdUser?->avatar_url;
+    $hdRole = $hdUser && $hdUser->group_id == 1 ? 'Administrator' : 'Staff';
     $locale = app()->getLocale();
     $flag = $locale == 'en' ? asset('flag/gb-eng.jpg') : asset('flag/kh.jpg');
 @endphp
@@ -11,9 +12,10 @@
 
         {{-- ============================ LEFT ============================ --}}
         <div class="hd-left">
-            <button id="sidebarToggle" class="hd-btn" type="button" aria-label="Toggle sidebar">
+            <button id="sidebarToggle" class="hd-btn hd-toggle" type="button" aria-label="Toggle sidebar">
                 <i class="bi bi-layout-sidebar-inset"></i>
             </button>
+            <span class="hd-divider d-none d-md-block"></span>
 
             @if ($isPosPage)
                 {{-- The sidebar is hidden on POS, so keep a way back to the dashboard --}}
@@ -23,8 +25,11 @@
                 </a>
             @else
                 <div class="hd-heading">
-                    <h1 class="hd-title">@yield('title', __('messages.dashboard'))</h1>
-                    <span class="hd-sub d-none d-md-block">{{ $shopInfo->name_shop ?? 'Stock Management System' }}</span>
+                    <span class="hd-eyebrow"><i class="bi bi-diagram-3"></i>Workspace</span>
+                    <div class="hd-titleline">
+                        <h1 class="hd-title">@yield('title', __('messages.dashboard'))</h1>
+                        <span class="hd-sub d-none d-xl-inline">{{ $shopInfo->name_shop ?? 'Stock Management System' }}</span>
+                    </div>
                 </div>
             @endif
         </div>
@@ -33,7 +38,9 @@
         {{-- ======================== GLOBAL SEARCH ======================== --}}
         @unless ($isPosPage)
             <div class="hd-search d-none d-md-block" id="hdSearch" role="search">
-                <i class="bi bi-search"></i>
+                <button type="button" class="hd-search-btn" id="hdSearchIcon" aria-label="Open quick search">
+                    <i class="bi bi-search"></i>
+                </button>
                 <input id="hdSearchInput" type="search" autocomplete="off"
                        placeholder="Jump to a page or search products"
                        aria-label="Search pages and products" aria-controls="hdResults" aria-expanded="false">
@@ -47,7 +54,7 @@
 
             {{-- ---------- POS-only tools (desktop) ---------- --}}
             @if ($isPosPage)
-                <div class="d-none d-lg-flex align-items-center gap-2">
+                <div class="hd-tool-group d-none d-lg-flex">
                     <button type="button" class="hd-btn" title="{{ __('messages.customer') }}"
                             aria-label="{{ __('messages.customer') }}" onclick="openCustomerDisplay()">
                         <i class="bi bi-pc-display-horizontal"></i>
@@ -100,10 +107,13 @@
             @else
                 {{-- ---------- Open POS (admin pages) ---------- --}}
                 <a href="{{ route('pos.index') }}" class="hd-pos">
-                    <i class="bi bi-grid"></i><span class="d-none d-sm-inline">POS</span>
+                    <i class="bi bi-grid-1x2"></i><span class="d-none d-sm-inline">Open POS</span>
                 </a>
             @endif
 
+            <span class="hd-divider d-none d-lg-block"></span>
+
+            <div class="hd-cluster">
             {{-- ---------- Notification center (filled by the script in footer.blade.php) ---------- --}}
             <div class="dropdown" id="ntf">
                 <button class="hd-btn" id="cartIcon" type="button" data-bs-toggle="dropdown"
@@ -172,12 +182,16 @@
                                 class="bi bi-sun me-2"></i>{{ __('messages.light') }}</a></li>
                 </ul>
             </div>
+            </div>
 
             {{-- ---------- User menu (desktop) ---------- --}}
             <div class="dropdown desktop-only">
                 <button class="hd-btn hd-user" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <img src="{{ $hdAvatar }}" alt="Profile">
-                    <span class="nm">{{ $hdUser?->first_name ?? 'User' }}</span>
+                    <span class="d-none d-lg-block text-start">
+                        <span class="nm d-block">{{ $hdUser?->first_name ?? 'User' }}</span>
+                        <span class="role d-block">{{ $hdRole }}</span>
+                    </span>
                     <i class="bi bi-chevron-down small"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end" style="min-width: 220px;">
@@ -244,12 +258,22 @@
 
                 function render() {
                     const q = input.value.trim().toLowerCase();
-                    if (!q) return close();
-                    rows = pages.filter(p => (p.label + ' ' + p.group).toLowerCase().includes(q)).slice(0, 6)
-                        .map(p => ({ href: p.href, label: p.label, sub: p.group || 'Page', icon: p.icon }));
-                    rows.push({ href: productsUrl + '?search=' + encodeURIComponent(input.value.trim()),
-                        label: 'Search products for "' + input.value.trim() + '"', sub: 'Products', icon: 'bi bi-search' });
+                    if (q) {
+                        rows = pages.filter(p => (p.label + ' ' + p.group).toLowerCase().includes(q)).slice(0, 6)
+                            .map(p => ({ href: p.href, label: p.label, sub: p.group || 'Page', icon: p.icon }));
+                        rows.push({ href: productsUrl + '?search=' + encodeURIComponent(input.value.trim()),
+                            label: 'Search products for "' + input.value.trim() + '"', sub: 'Products', icon: 'bi bi-search' });
+                    } else {
+                        rows = pages.slice(0, 6).map(p => ({ href: p.href, label: p.label, sub: p.group || 'Page', icon: p.icon }));
+                    }
+
                     list.innerHTML = '';
+                    if (!rows.length) {
+                        list.innerHTML = '<div class="hd-empty">No quick matches</div>';
+                        active = -1; list.hidden = false; input.setAttribute('aria-expanded', 'true');
+                        return;
+                    }
+
                     rows.forEach(r => {
                         const a = document.createElement('a');
                         a.href = r.href; a.className = 'hd-res'; a.setAttribute('role', 'option');
@@ -263,6 +287,10 @@
 
                 input.addEventListener('input', render);
                 input.addEventListener('focus', render);
+                document.getElementById('hdSearchIcon').addEventListener('click', () => {
+                    input.focus();
+                    render();
+                });
                 input.addEventListener('keydown', e => {
                     if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(rows.length - 1, active + 1); mark(); }
                     else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); mark(); }

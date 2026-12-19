@@ -25,11 +25,6 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <div class="bl-chip">
-                    <i class="bi bi-hdd-network"></i>
-                    <span>{{ __('messages.ip_address') }}</span>
-                    <strong>{{ auth()->user()->ip_address }}</strong>
-                </div>
 
                 <span class="bl-selected" id="selectedChip" hidden></span>
 

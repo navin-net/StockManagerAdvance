@@ -23,11 +23,6 @@
                     </ol>
                 </nav>
             </div>
-            <div class="im-chip">
-                <i class="bi bi-hdd-network"></i>
-                <span>{{ __('messages.ip_address') }}</span>
-                <strong>{{ auth()->user()->ip_address }}</strong>
-            </div>
         </div>
 
         {{-- Filled by the script after each import --}}

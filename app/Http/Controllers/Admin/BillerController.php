@@ -27,7 +27,7 @@ class BillerController extends Controller
                     'companies.phone',
                     'groups.name as group_name',
                     'warehouses.name as warehouse_name'
-                )->where('companies.group_id', 2);
+                )->where('companies.group_id', 3);
             return DataTables::of($query)
                 ->addColumn('action', function ($row) {
                     return '<div class="dropdown">
@@ -126,7 +126,7 @@ class BillerController extends Controller
             'street' => $request->street,
             'address' => $request->address,
             'phone' => $request->phone,
-            'group_id' => 2,
+            'group_id' => 3,
             'logo' => $request->logo ? $request->logo->store('logos', 'public') : null,
             'group_name' => 'Biller',
             'warehouse_id' => $request->warehouse_id,
@@ -137,7 +137,7 @@ class BillerController extends Controller
 
     public function edit($id)
     {
-        $biller = Companies::where('group_id', 2)->findOrFail($id);
+        $biller = Companies::where('group_id', 3)->findOrFail($id);
         $groups = DB::table('groups')->select('id', 'name')->get();
         $warehouses = DB::table('warehouses')->select('id', 'name')->get();
 
@@ -164,7 +164,7 @@ class BillerController extends Controller
             'warehouse_id' => 'required|exists:warehouses,id',
         ]);
 
-        $biller = Companies::where('group_id', 2)->findOrFail($id);
+        $biller = Companies::where('group_id', 3)->findOrFail($id);
         $biller->update([
             'name' => $request->name,
             'email' => $request->email,
@@ -183,7 +183,7 @@ class BillerController extends Controller
 
     public function destroy($id)
     {
-        $biller = Companies::where('group_id', 2)->findOrFail($id);
+        $biller = Companies::where('group_id', 3)->findOrFail($id);
         $biller->delete();
 
         return response()->json(['success' => __('messages.selected_billers_deleted_successfully')]);
@@ -192,25 +192,14 @@ class BillerController extends Controller
     // User of Billers
     public function listUsers($id)
     {
-        $biller = Companies::where('group_id', 2)->with('users')->findOrFail($id);
+        $biller = Companies::where('group_id', 3)->with('users')->findOrFail($id);
 
-
-        $biller->users->transform(function ($user) {
-            $user->action = '
-                <a href="' . route('billers.users.edit', $user->id) . '" class="btn btn-success btn-sm" title="' . __('messages.edit_user') . '">
-                    <i class="bi bi-person-plus"></i>
-                </a>
-                <a class="btn btn-danger btn-sm deleteUserBtn" data-id="' . $user->id . '" title="' . __('messages.delete') . '">
-                    <i class="bi bi-trash"></i>
-                </a>';
-            return $user;
-        });
         return view('admin.billers.partials.user_list', compact('biller'));
     }
 
     public function addUser($id)
     {
-        $biller = Companies::where('group_id', 2)->findOrFail($id);
+        $biller = Companies::where('group_id', 3)->findOrFail($id);
         // die($biller);
         return view('admin.billers.partials.add_user', [
             'biller' => $biller,
@@ -229,12 +218,12 @@ class BillerController extends Controller
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
         ]);
-        $biller = Companies::where('group_id', 2)->findOrFail($id);
+        $biller = Companies::where('group_id', 3)->findOrFail($id);
         $user = $biller->users()->create([
             'name' => $request->name,
             'email' => $request->email,
             'company_id' => $biller->id,
-            'group_id' => 2,
+            'group_id' => 3,
             'password' => bcrypt($request->password),
         ]);
         return redirect()
@@ -244,7 +233,7 @@ class BillerController extends Controller
 
     public function editUser($id)
     {
-        $user = User::where('group_id', 2)->whereHas('company', fn ($q) => $q->where('group_id', 2))->findOrFail($id);
+        $user = User::where('group_id', 3)->whereHas('company', fn ($q) => $q->where('group_id', 3))->findOrFail($id);
         $groups = Groups::get();
         // die($user);
         return view('admin.billers.partials.edit_user', [
@@ -266,7 +255,7 @@ class BillerController extends Controller
             'password' => 'nullable|string|min:8',
         ]);
 
-        $user = User::where('group_id', 2)->whereHas('company', fn ($q) => $q->where('group_id', 2))->findOrFail($id);
+        $user = User::where('group_id', 3)->whereHas('company', fn ($q) => $q->where('group_id', 3))->findOrFail($id);
         $user->update([
             'name' => $request->name,
             'email' => $request->email,
@@ -280,7 +269,7 @@ class BillerController extends Controller
 
     public function deleteUser($id)
     {
-        $user = User::where('group_id', 2)->whereHas('company', fn ($q) => $q->where('group_id', 2))->findOrFail($id);
+        $user = User::where('group_id', 3)->whereHas('company', fn ($q) => $q->where('group_id', 3))->findOrFail($id);
         $user->delete();
         return response()->json(['success' => __('messages.selected_billers_deleted_successfully')]);
     }

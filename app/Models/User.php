@@ -15,6 +15,7 @@ use App\Models\{Companies, Profile};
  * @property mixed $group_id
  * @property mixed $status
  * @property mixed $company_id
+ * @method static findOrFail($id)
  */
 class User extends Authenticatable
 {
